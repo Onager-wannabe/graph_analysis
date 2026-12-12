@@ -6,6 +6,9 @@ from .floyd_warshall import (
     reconstruct_all_pairs_path,
 )
 from .floyd_warshall_numpy import floyd_warshall_numpy
+from .spanning_tree import kruskal
+from .spanning_tree import prim
+
 __all__ = [
     "bfs", 
     "dfs"
@@ -15,4 +18,6 @@ __all__ = [
     "floyd_warshall",
     "floyd_warshall_numpy",
     "reconstruct_all_pairs_path",
+    "kruskal"
+    "prim"
 ]
