@@ -60,6 +60,21 @@ class GraphToolkit:
     def number_of_edges(self):
         return self.graph.number_of_edges()
 
+    def neighbors(self, node):
+        """Return neighbouring nodes."""
+        return list(self.graph.neighbors(node))
+
+    def has_node(self, node):
+        """Check whether a node exists."""
+        return self.graph.has_node(node)
+
+    def is_directed(self):
+        """Return whether the graph is directed."""
+        return self.directed
+
+    def edge_weight(self, source, target):
+        return self.graph[source][target].get("weight", 1.0)
+            
     # --------------------------------------------------
     # Graph traversal
     # --------------------------------------------------

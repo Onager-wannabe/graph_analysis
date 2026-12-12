@@ -1,59 +1,59 @@
 import heapq
-from itertools import count
-from math import inf
+import itertools
+import math
 
 
-def dijkstra(graph, start):
+def _validate_nonnegative_weights(graph):
+    """Raise ValueError if the graph contains a negative edge weight."""
+
+    for _, _, attributes in graph.edges():
+        weight = attributes.get("weight", 1.0)
+
+        if weight < 0:
+            raise ValueError(
+                "Dijkstra cannot handle negative edge weights"
+            )
+
+
+def _dijkstra_nonnegative(graph, start):
     """
-    Calculate shortest distances from start to all reachable nodes.
+    Dijkstra implementation for a graph already validated to have
+    nonnegative edge weights.
 
     Returns:
         distances: Dictionary mapping nodes to shortest distances.
-        predecessors: Dictionary mapping nodes to their predecessors.
-
-    Raises:
-        ValueError: If start does not exist or a negative edge weight
-                    is found.
+        predecessors: Dictionary mapping nodes to predecessor nodes.
     """
 
     if not graph.has_node(start):
         raise ValueError(f"Unknown start node: {start}")
 
-    # Dijkstra requires non-negative edge weights.
-    for _, _, attributes in graph.edges():
-        weight = attributes.get("weight", 1.0)
-
-        if weight < 0:
-            raise ValueError("Dijkstra cannot handle negative edge weights")
-
     distances = {
-        node: inf for node in graph.nodes()
+        node: math.inf
+        for node in graph.nodes()
     }
-
     predecessors = {
-        node: None for node in graph.nodes()
+        node: None
+        for node in graph.nodes()
     }
 
     distances[start] = 0
 
-    # Counter prevents heapq from comparing node objects
-    # when two distances are equal.
-    sequence = count()
-    priority_queue = [(0, next(sequence), start)]
+    counter = itertools.count()
+    priority_queue = [
+        (0, next(counter), start)
+    ]
 
     while priority_queue:
         current_distance, _, current_node = heapq.heappop(
             priority_queue
         )
 
-        # Ignore outdated entries in the priority queue.
         if current_distance > distances[current_node]:
             continue
 
         for neighbour in graph.neighbors(current_node):
-            edge_data = graph.graph[current_node][neighbour]
-            weight = edge_data.get("weight", 1.0)
-
+            weight = graph.edge_weight(current_node, neighbour)
             new_distance = current_distance + weight
 
             if new_distance < distances[neighbour]:
@@ -62,22 +62,31 @@ def dijkstra(graph, start):
 
                 heapq.heappush(
                     priority_queue,
-                    (new_distance, next(sequence), neighbour)
+                    (
+                        new_distance,
+                        next(counter),
+                        neighbour,
+                    ),
                 )
 
     return distances, predecessors
 
 
+def dijkstra(graph, start):
+    """Calculate shortest paths from start using Dijkstra's algorithm."""
+
+    if not graph.has_node(start):
+        raise ValueError(f"Unknown start node: {start}")
+
+    _validate_nonnegative_weights(graph)
+
+    return _dijkstra_nonnegative(graph, start)
+
+
 def reconstruct_path(predecessors, start, target):
-    """
-    Reconstruct a shortest path using the predecessor dictionary.
+    """Reconstruct a shortest path from a predecessor dictionary."""
 
-    Returns:
-        List of nodes forming the path.
-        Empty list if target is unreachable.
-    """
-
-    if target not in predecessors:
+    if start not in predecessors or target not in predecessors:
         return []
 
     path = []
@@ -87,11 +96,8 @@ def reconstruct_path(predecessors, start, target):
         path.append(current)
 
         if current == start:
-            break
+            return list(reversed(path))
 
         current = predecessors[current]
 
-    if not path or path[-1] != start:
-        return []
-
-    return list(reversed(path))
+    return []
