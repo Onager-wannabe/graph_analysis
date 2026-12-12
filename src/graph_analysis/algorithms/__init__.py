@@ -8,7 +8,8 @@ from .floyd_warshall import (
 from .floyd_warshall_numpy import floyd_warshall_numpy
 from .spanning_tree import kruskal
 from .spanning_tree import prim
-
+from .topological_sort import topological_sort
+from .topological_sort import topological_sort_dfs
 __all__ = [
     "bfs", 
     "dfs"
@@ -20,4 +21,6 @@ __all__ = [
     "reconstruct_all_pairs_path",
     "kruskal"
     "prim"
+    "topological_sort"
+    "topological_sort_dfs"
 ]
