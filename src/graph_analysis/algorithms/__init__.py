@@ -10,6 +10,9 @@ from .spanning_tree import kruskal
 from .spanning_tree import prim
 from .topological_sort import topological_sort
 from .topological_sort import topological_sort_dfs
+from .strongly_connected import strongly_connected_components
+from .tarjan import tarjan
+
 __all__ = [
     "bfs", 
     "dfs"
@@ -19,8 +22,10 @@ __all__ = [
     "floyd_warshall",
     "floyd_warshall_numpy",
     "reconstruct_all_pairs_path",
-    "kruskal"
-    "prim"
-    "topological_sort"
-    "topological_sort_dfs"
+    "kruskal",
+    "prim",
+    "topological_sort",
+    "topological_sort_dfs",
+    "strongly_connected_components",
+    "tarjan"
 ]
