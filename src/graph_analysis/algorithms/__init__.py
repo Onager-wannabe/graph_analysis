@@ -16,6 +16,9 @@ from .connectivity import articulation_points_and_bridges
 from .centrality import degree_centrality
 from .closeness_centrality import closeness_centrality
 from .betweenness_centrality import betweenness_centrality
+from .pagerank import pagerank
+from .pagerank_csr import pagerank_csr
+from .pagerank_engine import PageRankEngine
 
 __all__ = [
     "bfs", 
@@ -35,5 +38,8 @@ __all__ = [
     "articulation_points_and_bridges",
     "degree_centrality",
     "closeness_centrality",
-    "betweenness_centrality"
+    "betweenness_centrality",
+    "pagerank",
+    "pagerank_csr",
+    "PageRankEngine",
 ]
