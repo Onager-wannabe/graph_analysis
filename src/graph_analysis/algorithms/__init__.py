@@ -14,6 +14,8 @@ from .strongly_connected import strongly_connected_components
 from .tarjan import tarjan
 from .connectivity import articulation_points_and_bridges
 from .centrality import degree_centrality
+from .closeness_centrality import closeness_centrality
+from .betweenness_centrality import betweenness_centrality
 
 __all__ = [
     "bfs", 
@@ -31,5 +33,7 @@ __all__ = [
     "strongly_connected_components",
     "tarjan",
     "articulation_points_and_bridges",
-    "from .centrality import degree_centrality"
+    "degree_centrality",
+    "closeness_centrality",
+    "betweenness_centrality"
 ]
