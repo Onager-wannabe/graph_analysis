@@ -13,6 +13,7 @@ from .topological_sort import topological_sort_dfs
 from .strongly_connected import strongly_connected_components
 from .tarjan import tarjan
 from .connectivity import articulation_points_and_bridges
+from .centrality import degree_centrality
 
 __all__ = [
     "bfs", 
@@ -30,4 +31,5 @@ __all__ = [
     "strongly_connected_components",
     "tarjan",
     "articulation_points_and_bridges",
+    "from .centrality import degree_centrality"
 ]
