@@ -24,6 +24,7 @@ from .flow import edmonds_karp
 from .dinic import dinic_max_flow
 from .eigenvector_centrality import eigenvector_centrality
 from .eigenvector_centrality_csr import eigenvector_centrality_csr
+from .cycle_detection import has_cycle, find_cycle
 
 __all__ = [
     "bfs",
@@ -53,4 +54,6 @@ __all__ = [
     "dinic_max_flow",
     "eigenvector_centrality",
     "eigenvector_centrality_csr",
+    "has_cycle",
+    "find_cycle",
 ]

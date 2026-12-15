@@ -22,11 +22,21 @@ The project combines graph algorithms, reusable data structures, correctness tes
 - Union-Find data structure
 
 ### Graph structure
-- Topological sorting
-- Strongly connected components
-  - Kosaraju
-  - Tarjan
-- Connectivity analysis
+
+- **Topological sorting**
+  - Kahn's algorithm
+  - DFS-based topological sorting
+- **Cycle detection**
+  - `has_cycle(graph)` – checks whether a cycle exists.
+  - `find_cycle(graph)` – returns one cycle as a list of nodes, or `None` if no cycle exists.
+  - Supports directed and undirected graphs.
+  - Handles self-loops.
+  - Iterative DFS implementation, avoiding recursion-depth limitations.
+  - Time complexity: \(O(V + E)\).
+- **Strongly connected components**
+  - Kosaraju's algorithm
+  - Tarjan's algorithm
+- **Connectivity analysis**
   - Articulation points
   - Bridges
 
@@ -97,6 +107,34 @@ centrality = eigenvector_centrality(graph)
 for node, score in centrality.items():
     print(node, score)
 ```
+
+### Cycle detection
+
+The library provides two functions for detecting cycles in directed and undirected graphs.
+
+```python
+from graph_analysis import GraphToolkit
+from graph_analysis.algorithms import has_cycle, find_cycle
+
+graph = GraphToolkit(directed=False)
+
+graph.add_edge("A", "B")
+graph.add_edge("B", "C")
+graph.add_edge("C", "A")
+
+# Check whether the graph contains a cycle
+print(has_cycle(graph))
+# True
+
+# Retrieve one cycle
+cycle = find_cycle(graph)
+print(cycle)
+# Example: ['A', 'B', 'C', 'A']
+```
+
+For a graph without cycles, `has_cycle()` returns `False` and `find_cycle()` returns `None`.
+
+Both functions use iterative depth-first search (DFS). The implementation has \(O(V + E)\) time complexity and supports disconnected graphs.
 
 ### CSR implementation
 
