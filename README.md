@@ -46,6 +46,11 @@ The project combines graph algorithms, reusable data structures, correctness tes
 - Experimental synchronous Label Propagation variant
 - Experimental Louvain order-sensitivity and consensus-clustering studies
 
+### Network flow
+- Edmonds–Karp maximum flow
+- Dinic maximum flow with iterative DFS
+- Residual graphs with support for antiparallel edges
+- Optional flow values for individual edges
 ---
 
 ## Installation
@@ -491,6 +496,152 @@ The current interpretation is:
 
 **Status:** Consensus clustering remains experimental and is currently implemented in benchmark examples rather than the stable public API.
 
+
+## Network Flow
+
+The library provides two implementations of the maximum-flow problem:
+
+- Edmonds–Karp
+- Dinic
+
+Both algorithms operate on directed graphs and support antiparallel edges, self-loops and non-negative edge capacities.
+
+### Usage
+
+Capacities are stored as edge attributes. The default attribute name is `capacity`.
+
+```python
+from graph_analysis import GraphToolkit
+from graph_analysis.algorithms.flow import edmonds_karp
+from graph_analysis.algorithms.dinic import dinic_max_flow
+
+graph = GraphToolkit(directed=True)
+
+graph.add_edge("s", "a", capacity=10)
+graph.add_edge("s", "b", capacity=5)
+graph.add_edge("a", "b", capacity=15)
+graph.add_edge("a", "t", capacity=10)
+graph.add_edge("b", "t", capacity=10)
+
+max_flow = edmonds_karp(graph, "s", "t")
+
+print(max_flow)
+```
+
+Dinic can be used in the same way:
+
+```python
+max_flow = dinic_max_flow(graph, "s", "t")
+
+print(max_flow)
+```
+
+### Returning individual edge flows
+
+Both implementations support `return_flows=True`.
+
+```python
+max_flow, flows = dinic_max_flow(
+    graph,
+    "s",
+    "t",
+    return_flows=True,
+)
+
+print("Maximum flow:", max_flow)
+
+for edge, flow in flows.items():
+    print(f"{edge}: {flow}")
+```
+
+The returned dictionary maps each original edge `(u, v)` to its calculated flow.
+
+### Implementation details
+
+Both algorithms use an adjacency-list residual graph. Every original edge has its own forward and reverse residual edge.
+
+This representation is important when the original graph contains edges in both directions. Each original edge must retain an independent residual pair.
+
+**Edmonds–Karp**
+
+- Uses breadth-first search to find augmenting paths.
+- Selects paths with the fewest edges in the residual graph.
+- Updates residual capacities after each augmentation.
+
+**Dinic**
+
+- Builds a level graph using breadth-first search.
+- Uses depth-first search to find blocking flows.
+- Maintains current-edge pointers to avoid repeatedly examining exhausted edges.
+- Uses an iterative DFS implementation to avoid Python recursion-depth limitations.
+
+### Constraints and validation
+
+The implementations require:
+
+- A directed graph.
+- Existing, distinct source and sink nodes.
+- A capacity attribute on every edge.
+- Numeric, finite and non-negative capacities.
+
+Boolean values are not accepted as capacities.
+
+Capacities are converted to floating-point values internally. Consequently, very large integers may lose precision.
+
+The underlying `GraphToolkit` directed graph uses NetworkX `DiGraph`, which does not support parallel edges. Antiparallel edges are supported.
+
+### Time complexity
+
+| Algorithm | General worst-case time complexity |
+|---|---|
+| Edmonds–Karp | O(VE²) |
+| Dinic | O(V²E) |
+
+Here, V is the number of vertices and E is the number of edges.
+
+The practical performance depends strongly on graph structure. Dinic is particularly effective on several layered and bipartite networks, while Edmonds–Karp can remain competitive on simple sparse structures.
+
+### Benchmark results
+
+The implementations were compared using synthetic graph topologies. The table shows representative median execution times from five runs.
+
+| Topology | Nodes | Edges | Edmonds–Karp | Dinic | Speedup |
+|---|---:|---:|---:|---:|---:|
+| Chain | 1501 | 1500 | 2.141 ms | 2.747 ms | 0.78x |
+| Layered 20×8 | 162 | 2840 | 74.407 ms | 3.775 ms | 19.71x |
+| Layered 40×8 | 322 | 11280 | 663.585 ms | 15.465 ms | 42.91x |
+| Bipartite 30 | 62 | 960 | 19.271 ms | 1.553 ms | 12.41x |
+| Bipartite 60 | 122 | 3720 | 141.451 ms | 5.325 ms | 26.56x |
+| Grid 20×20 | 400 | 760 | 0.907 ms | 0.745 ms | 1.22x |
+| Grid 40×40 | 1600 | 3120 | 5.483 ms | 3.949 ms | 1.39x |
+
+The results demonstrate that neither implementation is universally faster.
+
+- Edmonds–Karp was faster on the tested chain.
+- Dinic performed substantially better on the layered and bipartite graphs.
+- Dinic showed a more modest advantage on grid graphs.
+
+Additional scaling experiments investigated the effect of increasing graph depth and width. On the tested layered networks, Dinic's relative advantage increased as the network became wider and more complex.
+
+These results are specific to the tested graph generators, hardware and software environment.
+
+### Correctness validation
+
+Both implementations have been tested against NetworkX maximum-flow results.
+
+Additional tests cover:
+
+- Flow conservation.
+- Capacity constraints.
+- Maximum-flow/minimum-cut equality.
+- Antiparallel edges.
+- Self-loops.
+- Zero and fractional capacities.
+- Very small capacities.
+- Mixed capacity scales.
+- Disconnected sinks.
+- Long paths exceeding the normal Python recursion limit.
+
 ---
 
 ## Examples
@@ -509,6 +660,11 @@ Examples include:
 | Louvain consensus | Evaluate consensus clustering |
 | Consensus validation | Perform paired statistical comparisons |
 | Label Propagation benchmarks | Compare asynchronous and synchronous variants |
+| Maximum flow example | Demonstrate maximum flow and individual edge flows |
+| Maximum flow benchmarks | Benchmark Edmonds–Karp |
+| Maximum flow comparison | Compare Edmonds–Karp and Dinic |
+| Flow topology benchmarks | Compare algorithms on different graph structures |
+| Flow scaling benchmarks | Investigate scaling with graph size and topology |
 
 Run an example from the project root:
 
@@ -569,6 +725,11 @@ Run tests for a specific algorithm:
 pytest -q tests/test_community.py
 pytest -q tests/test_label_propagation.py
 pytest -q tests/test_pagerank.py
+pytest -q tests/test_flow.py
+pytest -q tests/test_flow_networkx.py
+pytest -q tests/test_flow_properties.py
+pytest -q tests/test_dinic.py
+pytest -q tests/test_flow_fractional.py
 ```
 
 Tests cover, where applicable:
@@ -582,7 +743,10 @@ Tests cover, where applicable:
 - Convergence behaviour
 - Reproducibility
 - Graph mutation and data integrity
-
+- Maximum-flow correctness against NetworkX
+- Flow conservation and capacity constraints
+- Maximum-flow/minimum-cut equality
+- Floating-point capacity handling
 ---
 
 ## Project Structure
@@ -612,11 +776,23 @@ graph_analysis/
 │       │   ├── pagerank_engine.py
 │       │   ├── community.py
 │       │   ├── label_propagation.py
-│       │   └── label_propagation_variants.py
+│       │   ├── label_propagation_variants.py
+│       │   ├── flow.py
+│       │   └── dinic.py
 │       └── data_structures/
 │           └── union_find.py
 ├── examples/
+│   ├── example_max_flow.py
+│   ├── benchmark_max_flow.py
+│   ├── benchmark_max_flow_comparison.py
+│   ├── benchmark_flow_topologies.py
+│   └── benchmark_flow_scaling.py
 ├── tests/
+│   ├── test_flow.py
+│   ├── test_flow_networkx.py
+│   ├── test_flow_properties.py
+│   ├── test_dinic.py
+│   └── test_flow_fractional.py
 ├── results/
 ├── pyproject.toml
 ├── requirements.txt

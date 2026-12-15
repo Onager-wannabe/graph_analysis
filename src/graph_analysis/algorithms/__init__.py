@@ -21,6 +21,8 @@ from .pagerank_csr import pagerank_csr
 from .pagerank_engine import PageRankEngine
 from .community import louvain_communities
 from .label_propagation import label_propagation
+from .flow import edmonds_karp
+from .dinic import dinic_max_flow
 
 __all__ = [
     "bfs", 
@@ -46,4 +48,6 @@ __all__ = [
     "PageRankEngine",
     "louvain_communities",
     "label_propagation",
+    "edmonds_karp",
+    "dinic_max_flow",
 ]
