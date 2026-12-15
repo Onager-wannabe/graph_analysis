@@ -1,3 +1,4 @@
+
 from .traversal import bfs, dfs
 from .shortest_path import dijkstra, reconstruct_path
 from .bellman_ford import bellman_ford
@@ -6,10 +7,8 @@ from .floyd_warshall import (
     reconstruct_all_pairs_path,
 )
 from .floyd_warshall_numpy import floyd_warshall_numpy
-from .spanning_tree import kruskal
-from .spanning_tree import prim
-from .topological_sort import topological_sort
-from .topological_sort import topological_sort_dfs
+from .spanning_tree import kruskal, prim
+from .topological_sort import topological_sort, topological_sort_dfs
 from .strongly_connected import strongly_connected_components
 from .tarjan import tarjan
 from .connectivity import articulation_points_and_bridges
@@ -23,9 +22,11 @@ from .community import louvain_communities
 from .label_propagation import label_propagation
 from .flow import edmonds_karp
 from .dinic import dinic_max_flow
+from .eigenvector_centrality import eigenvector_centrality
+from .eigenvector_centrality_csr import eigenvector_centrality_csr
 
 __all__ = [
-    "bfs", 
+    "bfs",
     "dfs",
     "dijkstra",
     "reconstruct_path",
@@ -50,4 +51,6 @@ __all__ = [
     "label_propagation",
     "edmonds_karp",
     "dinic_max_flow",
+    "eigenvector_centrality",
+    "eigenvector_centrality_csr",
 ]

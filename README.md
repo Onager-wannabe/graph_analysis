@@ -34,12 +34,149 @@ The project combines graph algorithms, reusable data structures, correctness tes
 - Degree centrality
 - Closeness centrality
 - Betweenness centrality
+- Degree centrality
+- Closeness centrality
+- Betweenness centrality
+- Eigenvector centrality (Python and SciPy CSR implementations)
 
 ### PageRank
 - Pure Python implementation
 - NumPy/SciPy CSR implementation
 - Reusable PageRank engine
 
+
+## Eigenvector Centrality
+
+Eigenvector centrality measures the importance of a node based on the
+importance of its neighbours.
+
+A node receives a high score when it is connected to other highly
+ranked nodes.
+
+The implementation uses power iteration with an identity shift:
+
+\[
+x^{(k+1)} =
+\frac{(A+I)x^{(k)}}{\|(A+I)x^{(k)}\|_2}
+\]
+
+The identity shift improves convergence while preserving the eigenvectors
+of the adjacency matrix.
+
+For directed graphs, centrality is calculated from incoming edges,
+following the convention used by NetworkX.
+
+### Implementations
+
+Two implementations are available:
+
+| Implementation | Description |
+|---|---|
+| `eigenvector_centrality` | Pure Python implementation using incoming adjacency lists |
+| `eigenvector_centrality_csr` | SciPy implementation using a Compressed Sparse Row matrix |
+
+The Python implementation is useful as a reference implementation.
+The CSR implementation uses sparse matrix multiplication and is generally
+faster on the tested graphs.
+
+### Basic usage
+
+```python
+from graph_analysis import GraphToolkit
+from graph_analysis.algorithms import eigenvector_centrality
+
+graph = GraphToolkit()
+
+graph.add_edge("A", "B")
+graph.add_edge("A", "C")
+graph.add_edge("B", "C")
+graph.add_edge("C", "D")
+
+centrality = eigenvector_centrality(graph)
+
+for node, score in centrality.items():
+    print(node, score)
+```
+
+### CSR implementation
+
+```python
+from graph_analysis.algorithms import eigenvector_centrality_csr
+
+centrality = eigenvector_centrality_csr(graph)
+```
+
+Both implementations support:
+
+- Directed and undirected graphs.
+- Weighted and unweighted edges.
+- Missing weight attributes, which default to 1.0.
+- Non-negative finite edge weights.
+- Configurable convergence tolerance and maximum iterations.
+
+Example with custom parameters:
+
+```python
+centrality = eigenvector_centrality_csr(
+    graph,
+    weight="weight",
+    max_iter=20000,
+    tol=1e-8,
+)
+```
+
+### Performance
+
+The implementations were benchmarked against NetworkX using
+connected Erdős–Rényi graphs.
+
+Median execution times in milliseconds:
+
+| Nodes | Density | Python | CSR | NetworkX |
+|---:|---:|---:|---:|---:|
+| 100 | 0.02 | 3.978 | 2.155 | 9.437 |
+| 500 | 0.02 | 10.069 | 3.609 | 18.357 |
+| 1,000 | 0.02 | 33.389 | 13.178 | 39.937 |
+| 2,000 | 0.02 | 139.607 | 50.525 | 100.975 |
+| 4,000 | 0.02 | 503.938 | 262.890 | 305.255 |
+| 100 | 0.10 | 1.854 | 0.994 | 3.436 |
+| 500 | 0.10 | 28.911 | 14.649 | 28.462 |
+| 1,000 | 0.10 | 165.728 | 60.737 | 88.950 |
+| 2,000 | 0.10 | 580.180 | 316.371 | 297.968 |
+| 4,000 | 0.10 | 2784.890 | 1388.864 | 1027.241 |
+
+The CSR implementation was approximately 1.8–2.8 times faster than
+the pure Python implementation in these experiments.
+
+NetworkX remained faster for the largest and densest graphs.
+
+Maximum absolute numerical difference between the Python and CSR
+implementations was approximately \(10^{-16}\).
+
+These results are specific to the tested hardware, software versions,
+graph structures and benchmark configuration. They should not be
+interpreted as universal performance guarantees.
+
+### Complexity
+
+For a graph with \(n\) nodes and \(m\) edges:
+
+- Adjacency construction: \(O(n+m)\).
+- Each power iteration: \(O(n+m)\).
+- Total computation: \(O(k(n+m))\), where \(k\) is the number of iterations.
+- CSR storage: \(O(n+m)\).
+
+The CSR implementation has an additional matrix construction cost,
+which can matter for small graphs.
+
+### Examples and benchmarks
+
+```bash
+python examples/example_eigenvector_centrality.py
+python examples/benchmark_eigenvector_centrality.py
+python examples/benchmark_eigenvector_csr.py
+python examples/benchmark_eigenvector_iterations.py
+```
 ### Community detection
 - Louvain method
 - Asynchronous Label Propagation
