@@ -19,10 +19,12 @@ from .betweenness_centrality import betweenness_centrality
 from .pagerank import pagerank
 from .pagerank_csr import pagerank_csr
 from .pagerank_engine import PageRankEngine
+from .community import louvain_communities
+from .label_propagation import label_propagation
 
 __all__ = [
     "bfs", 
-    "dfs"
+    "dfs",
     "dijkstra",
     "reconstruct_path",
     "bellman_ford",
@@ -42,4 +44,6 @@ __all__ = [
     "pagerank",
     "pagerank_csr",
     "PageRankEngine",
+    "louvain_communities",
+    "label_propagation",
 ]

@@ -1,24 +1,128 @@
 # Graph Analysis
 
+A Python graph-analysis library built on top of NetworkX, with custom implementations of common graph algorithms and performance-oriented alternatives for selected operations.
+
+The project combines graph algorithms, reusable data structures, correctness tests, and systematic benchmarks against NetworkX.
+
 ## Features
 
 ### Graph traversal
-BFS, DFS
+- Breadth-First Search (BFS)
+- Depth-First Search (DFS)
 
 ### Shortest paths
-Dijkstra, Bellman-Ford, Floyd-Warshall
+- Dijkstra
+- Bellman-Ford
+- Floyd-Warshall
+- NumPy-based Floyd-Warshall
 
 ### Minimum spanning trees
-Prim, Kruskal
+- Prim
+- Kruskal
+- Union-Find data structure
 
-### Topological sorting
-
-### Strongly connected components
-
-### Connectivity analysis
+### Graph structure
+- Topological sorting
+- Strongly connected components
+  - Kosaraju
+  - Tarjan
+- Connectivity analysis
+  - Articulation points
+  - Bridges
 
 ### Centrality measures
-Degree, Closeness, Betweenness
+- Degree centrality
+- Closeness centrality
+- Betweenness centrality
+
+### PageRank
+- Pure Python implementation
+- NumPy/SciPy CSR implementation
+- Reusable PageRank engine
+
+### Community detection
+- Louvain method
+- Asynchronous Label Propagation
+- Experimental synchronous Label Propagation variant
+- Experimental Louvain order-sensitivity and consensus-clustering studies
+
+---
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone <repository-url>
+cd graph_analysis
+```
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+Installation:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+The project requires Python 3.10 or later.
+
+---
+
+## Usage
+
+### GraphToolkit
+
+`GraphToolkit` provides a common interface for creating and manipulating directed and undirected graphs.
+
+```python
+from graph_analysis.graph_toolkit import GraphToolkit
+
+graph = GraphToolkit(directed=False)
+
+graph.add_edge("A", "B", weight=2.0)
+graph.add_edge("A", "C", weight=1.0)
+graph.add_edge("B", "C", weight=3.0)
+graph.add_edge("C", "D", weight=2.0)
+
+print("Nodes:", graph.nodes())
+print("Edges:", graph.edges())
+print("Number of nodes:", graph.number_of_nodes())
+print("Number of edges:", graph.number_of_edges())
+```
+
+Directed graphs can be created with:
+
+```python
+graph = GraphToolkit(directed=True)
+```
+
+The underlying NetworkX graph is accessible through `graph.graph`.
+
+### Algorithms
+
+Algorithms are organised into modules under `graph_analysis.algorithms`.
+
+For example, a shortest-path calculation:
+
+```python
+from graph_analysis.algorithms.shortest_path import dijkstra
+
+distances = dijkstra(graph, "A")
+
+for node, distance in distances.items():
+    print(node, distance)
+```
+
+The individual algorithm modules contain the corresponding implementations and interfaces.
+
+---
 
 ## PageRank
 
@@ -108,13 +212,431 @@ The results illustrate the benefit of separating sparse matrix construction from
 
 Benchmark results are specific to the tested hardware, graph structure and software versions.
 
-## Installation
+---
 
-## Usage
+## Community Detection
+
+The library currently provides two principal community-detection algorithms:
+
+- Louvain
+- Label Propagation
+
+Both operate on undirected graphs and return communities as a list of sets containing the original graph nodes.
+
+### Louvain
+
+The Louvain method detects communities by optimising modularity through local node movements followed by graph aggregation.
+
+```python
+from graph_analysis.algorithms.community import louvain_communities
+
+communities = louvain_communities(
+    graph,
+    resolution=1.0,
+    seed=42,
+)
+
+for index, community in enumerate(communities):
+    print(f"Community {index}: {community}")
+```
+
+The implementation supports:
+
+| Parameter | Description |
+|---|---|
+| `weight` | Edge attribute used as the edge weight |
+| `resolution` | Resolution parameter controlling community granularity |
+| `threshold` | Minimum modularity improvement between levels |
+| `max_iter` | Maximum local-movement iterations |
+| `max_levels` | Maximum number of aggregation levels |
+| `order_strategy` | Node visitation order |
+| `seed` | Random seed for shuffled node order |
+
+The `order_strategy` parameter supports:
+
+- `original`: Preserve the original node insertion order.
+- `sorted`: Process nodes in sorted order.
+- `shuffled`: Shuffle node visitation order during local optimisation.
+
+The default is `original`.
+
+Example using shuffled node order:
+
+```python
+communities = louvain_communities(
+    graph,
+    resolution=1.0,
+    order_strategy="shuffled",
+    seed=42,
+)
+```
+
+The original and sorted strategies are deterministic for an unchanged graph and execution environment. Shuffled order can produce alternative local optima.
+
+### Label Propagation
+
+Label Propagation assigns each node an initial unique label. Nodes then adopt the most strongly represented neighbouring label.
+
+The implementation uses asynchronous updates: nodes updated earlier in an iteration can influence nodes updated later in the same iteration.
+
+```python
+from graph_analysis.algorithms.label_propagation import label_propagation
+
+communities = label_propagation(
+    graph,
+    max_iter=100,
+    seed=42,
+)
+
+for index, community in enumerate(communities):
+    print(f"Community {index}: {community}")
+```
+
+Features:
+
+- Weighted label voting
+- Random tie-breaking
+- Configurable maximum iterations
+- Reproducibility through a random seed
+- Optional convergence information
+- Isolated nodes remain singleton communities
+- Zero-weight edges do not contribute to voting
+
+To obtain convergence information:
+
+```python
+communities, info = label_propagation(
+    graph,
+    max_iter=100,
+    seed=42,
+    return_info=True,
+)
+
+print("Iterations:", info["iterations"])
+print("Converged:", info["converged"])
+```
+
+Label Propagation is computationally inexpensive, but its results can be sensitive to random initial conditions and update order. Different seeds can produce different partitions, including a collapse into a single community.
+
+### Comparing the algorithms
+
+The algorithms have different characteristics:
+
+| Property | Louvain | Label Propagation |
+|---|---|---|
+| Main objective | Modularity optimisation | Neighbour-label agreement |
+| Randomness | Optional through shuffled order | Random tie-breaking and update order |
+| Weighted edges | Yes | Yes |
+| Hierarchical aggregation | Yes | No |
+| Typical performance | Moderate | Fast |
+| Main limitation | Local optima and resolution sensitivity | Instability and possible community collapse |
+
+Louvain generally provides more reliable results on the tested synthetic graphs, particularly when community structure is moderately difficult to detect.
+
+Label Propagation can be significantly faster, but its stochastic behaviour needs to be considered when interpreting results.
+
+---
+
+## Community Detection Experiments
+
+Several experiments have been conducted to investigate algorithm quality, stability and performance.
+
+The experiments use synthetic graphs with known planted community structures. This makes it possible to compare detected communities with the original structure using the Adjusted Rand Index (ARI).
+
+### Louvain performance
+
+The implementation has been compared with NetworkX Louvain on graphs of different sizes and densities.
+
+Representative results:
+
+| Graph | Nodes | Our time | NetworkX time | Speedup |
+|---|---:|---:|---:|---:|
+| Easy | 600 | 32.34 ms | 73.26 ms | 2.26× |
+| Medium | 600 | 62.00 ms | 107.53 ms | 1.73× |
+| Hard | 600 | 72.09 ms | 87.27 ms | 1.21× |
+| Easy | 1,000 | 76.78 ms | 200.00 ms | 2.61× |
+| Medium | 1,000 | 140.92 ms | 223.54 ms | 1.59× |
+| Hard | 1,000 | 148.10 ms | 211.50 ms | 1.43× |
+
+The implementation was faster in all six reported comparisons.
+
+Modularity values were generally close to those obtained from NetworkX.
+
+However, high modularity does not necessarily mean that the detected communities correspond to the planted communities. This is particularly important for graphs with weak community structure.
+
+### Label Propagation stability
+
+Both asynchronous and synchronous Label Propagation variants have been investigated.
+
+The experiments show that:
+
+- Asynchronous updates are generally faster.
+- Synchronous updates can be more stable on some graph structures.
+- Both variants can collapse into a single community.
+- Multiple restarts can improve results on moderately difficult graphs.
+- Multiple restarts do not solve the hardest tested cases.
+
+On easy graphs, a single run often recovers the planted communities. On medium graphs, results are more variable. On hard graphs, both variants frequently fail to recover the planted structure.
+
+The synchronous variant is currently experimental and is not part of the stable public API.
+
+### Louvain order sensitivity
+
+Louvain uses sequential local node movements. Consequently, the order in which nodes are processed can influence the resulting partition.
+
+Three strategies have been investigated:
+
+| Strategy | Behaviour |
+|---|---|
+| Original | Uses graph insertion order |
+| Sorted | Uses sorted node order |
+| Shuffled | Randomises node order |
+
+Experiments across easy, medium and hard synthetic graphs produced the following results:
+
+| Graph | Strategy | Mean ARI | Unique partitions | Time |
+|---|---|---:|---:|---:|
+| Easy | Original | 1.00000 | 1.00 | 64.42 ms |
+| Easy | Sorted | 1.00000 | 1.00 | 72.50 ms |
+| Easy | Shuffled | 1.00000 | 1.00 | 73.29 ms |
+| Medium | Original | 0.97682 | 1.00 | 126.43 ms |
+| Medium | Sorted | 0.97682 | 1.00 | 123.59 ms |
+| Medium | Shuffled | 0.97848 | 6.40 | 142.40 ms |
+| Hard | Original | 0.00807 | 1.00 | 157.86 ms |
+| Hard | Sorted | 0.00807 | 1.00 | 160.32 ms |
+| Hard | Shuffled | 0.01506 | 30.00 | 196.42 ms |
+
+Each graph was evaluated using 30 runs per strategy across 20 graph instances.
+
+The main observations are:
+
+- Original and sorted order produced deterministic results in these experiments.
+- Shuffled order introduced alternative partitions.
+- Shuffling slightly improved mean ARI on medium and hard graphs.
+- The improvement came at a higher computational cost.
+- On hard graphs, ARI remained very low regardless of strategy.
+
+The default strategy remains `original`. Shuffled order is available for exploring alternative local optima.
+
+### Multi-start Louvain
+
+Multiple shuffled runs can generate a collection of candidate partitions.
+
+A multi-start approach can select the candidate with the highest modularity, or use other criteria to compare the resulting partitions.
+
+The experiments indicate:
+
+- Medium graphs generally benefit from a small number of restarts.
+- Improvements tend to plateau after several runs.
+- Hard graphs produce much more diverse partitions.
+- Selecting the highest-modularity partition does not necessarily select the partition that best matches the planted communities.
+
+This last point is important: modularity and recovery of a known ground-truth partition are related, but they are not equivalent objectives.
+
+### Consensus clustering
+
+Consensus clustering was investigated as an experimental way to combine multiple Louvain partitions.
+
+The procedure is:
+
+1. Generate multiple candidate partitions using shuffled Louvain runs.
+2. Construct a co-association matrix.
+3. For each node pair, calculate how frequently the nodes appear in the same community.
+4. Retain relationships whose co-association frequency exceeds a selected threshold.
+5. Construct a weighted consensus graph.
+6. Run Louvain on the consensus graph.
+
+The threshold controls the density of the consensus graph.
+
+A low threshold retains more relationships and can produce overly dense graphs. A high threshold can fragment the graph into many small communities.
+
+### Consensus validation
+
+The consensus approach was evaluated using 40 candidate partitions per graph and 20 independent graph instances for each of the medium and hard graph configurations.
+
+The comparison used paired differences in ARI between consensus clustering and the best-modularity candidate from the same 40 runs.
+
+Selected results:
+
+| Graph | Threshold | Mean ARI improvement | Median improvement | 95% bootstrap CI |
+|---|---:|---:|---:|---:|
+| Medium | 0.475 | ≈ 0.00000 | 0.00000 | -0.00099 to 0.00099 |
+| Medium | 0.500 | ≈ 0.00000 | 0.00000 | -0.00099 to 0.00099 |
+| Medium | 0.525 | ≈ 0.00000 | 0.00000 | -0.00099 to 0.00099 |
+| Hard | 0.475 | 0.02614 | 0.00582 | 0.00732 to 0.04778 |
+| Hard | 0.500 | 0.02169 | 0.01078 | 0.00449 to 0.04110 |
+| Hard | 0.525 | 0.02421 | 0.00984 | 0.00607 to 0.04550 |
+
+The Hard graph results show a positive mean ARI difference across all three thresholds. Improvements were observed in 13–14 of the 20 graph instances.
+
+However, the improvements were unevenly distributed.
+
+Paired Wilcoxon tests were also performed. After Holm correction for the three threshold comparisons, none of the p-values remained below 0.05:
+
+| Threshold | Original p-value | Holm-adjusted p-value |
+|---|---:|---:|
+| 0.475 | 0.05317 | 0.10634 |
+| 0.500 | 0.08969 | 0.10634 |
+| 0.525 | 0.02664 | 0.07992 |
+
+The individual bootstrap confidence intervals are not adjusted for multiple comparisons.
+
+The current interpretation is:
+
+- Consensus clustering did not provide a measurable improvement on medium graphs.
+- It showed a promising exploratory improvement on hard graphs.
+- The statistical evidence is not yet sufficient to claim a robust general improvement.
+- Consensus construction introduces additional computational cost.
+- Threshold selection strongly affects graph density and the resulting partition.
+
+**Status:** Consensus clustering remains experimental and is currently implemented in benchmark examples rather than the stable public API.
+
+---
 
 ## Examples
 
+The `examples/` directory contains standalone programs demonstrating algorithm usage and experiments.
+
+Examples include:
+
+| Example | Purpose |
+|---|---|
+| PageRank benchmarks | Compare Python, CSR and reusable engine implementations |
+| Louvain benchmarks | Compare performance and modularity against NetworkX |
+| Louvain resolution study | Investigate the effect of the resolution parameter |
+| Louvain order sensitivity | Compare original, sorted and shuffled node orders |
+| Louvain multi-start | Investigate candidate diversity across restarts |
+| Louvain consensus | Evaluate consensus clustering |
+| Consensus validation | Perform paired statistical comparisons |
+| Label Propagation benchmarks | Compare asynchronous and synchronous variants |
+
+Run an example from the project root:
+
+```bash
+python examples/benchmark_louvain_order_sensitivity.py
+```
+
+Some examples are computationally intensive because they use multiple graph instances, random seeds and repeated algorithm runs.
+
+---
+
 ## Benchmarks
+
+The benchmark programs are designed to compare both execution time and algorithmic quality.
+
+Depending on the algorithm, measurements include:
+
+- Execution time
+- Modularity
+- Number of detected communities
+- Adjusted Rand Index (ARI)
+- Stability across random seeds
+- Number of unique partitions
+- Convergence and iteration counts
+
+NetworkX is used as a reference implementation where appropriate.
+
+For community-detection experiments, synthetic graphs with planted community labels are used to evaluate recovery quality.
+
+### Interpreting benchmark results
+
+Benchmark results depend on:
+
+- Hardware and processor
+- Python and library versions
+- Graph size and density
+- Graph generation method
+- Random seeds
+- Algorithm parameters
+
+Execution time alone is not sufficient to evaluate community-detection algorithms. Quality, stability and agreement with known structure must also be considered.
+
+---
 
 ## Tests
 
+The project uses `pytest`.
+
+Run the complete test suite:
+
+```bash
+pytest -q
+```
+
+Run tests for a specific algorithm:
+
+```bash
+pytest -q tests/test_community.py
+pytest -q tests/test_label_propagation.py
+pytest -q tests/test_pagerank.py
+```
+
+Tests cover, where applicable:
+
+- Correctness against reference implementations
+- Empty graphs
+- Directed and undirected graphs
+- Isolated nodes
+- Invalid inputs and edge weights
+- Boundary conditions
+- Convergence behaviour
+- Reproducibility
+- Graph mutation and data integrity
+
+---
+
+## Project Structure
+
+```text
+graph_analysis/
+├── src/
+│   └── graph_analysis/
+│       ├── __init__.py
+│       ├── graph_toolkit.py
+│       ├── algorithms/
+│       │   ├── traversal.py
+│       │   ├── shortest_path.py
+│       │   ├── bellman_ford.py
+│       │   ├── floyd_warshall.py
+│       │   ├── floyd_warshall_numpy.py
+│       │   ├── spanning_tree.py
+│       │   ├── topological_sort.py
+│       │   ├── strongly_connected.py
+│       │   ├── connectivity.py
+│       │   ├── tarjan.py
+│       │   ├── centrality.py
+│       │   ├── closeness_centrality.py
+│       │   ├── betweenness_centrality.py
+│       │   ├── pagerank.py
+│       │   ├── pagerank_csr.py
+│       │   ├── pagerank_engine.py
+│       │   ├── community.py
+│       │   ├── label_propagation.py
+│       │   └── label_propagation_variants.py
+│       └── data_structures/
+│           └── union_find.py
+├── examples/
+├── tests/
+├── results/
+├── pyproject.toml
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
+
+---
+
+## Development Status
+
+The project is under active development.
+
+The main focus is to:
+
+- Implement and validate fundamental graph algorithms.
+- Compare custom implementations with established libraries.
+- Investigate algorithmic performance and scalability.
+- Evaluate algorithm quality using reproducible experiments.
+- Document limitations and experimental findings.
+
+Experimental implementations are kept separate from stable functionality until their correctness, behaviour and practical
+ value have been sufficiently evaluated.
