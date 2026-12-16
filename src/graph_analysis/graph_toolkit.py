@@ -195,40 +195,16 @@ class GraphToolkit:
     # Visualisation
     # --------------------------------------------------
 
-    def draw(self, weighted_labels=False, seed=42):
-        plt.figure(figsize=(10, 7))
 
-        pos = nx.spring_layout(
-            self.graph,
+    def draw(self, weighted_labels=False, seed=42, show=True):
+        from graph_analysis.visualization import draw_graph
+
+        return draw_graph(
+            self,
+            weighted_labels=weighted_labels,
             seed=seed,
-            weight="weight"
+            show=show,
         )
-
-        nx.draw_networkx(
-            self.graph,
-            pos,
-            with_labels=True,
-            node_color="lightblue",
-            node_size=900,
-            font_size=10,
-            arrows=self.directed
-        )
-
-        if weighted_labels:
-            labels = nx.get_edge_attributes(
-                self.graph, "weight"
-            )
-            nx.draw_networkx_edge_labels(
-                self.graph,
-                pos,
-                edge_labels=labels
-            )
-
-        plt.title("Graph")
-        plt.axis("off")
-        plt.tight_layout()
-        plt.show()
-
     # --------------------------------------------------
     # Export
     # --------------------------------------------------

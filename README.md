@@ -40,14 +40,26 @@ The project combines graph algorithms, reusable data structures, correctness tes
   - Articulation points
   - Bridges
 
+
 ### Centrality measures
 - Degree centrality
 - Closeness centrality
 - Betweenness centrality
-- Degree centrality
-- Closeness centrality
-- Betweenness centrality
 - Eigenvector centrality (Python and SciPy CSR implementations)
+
+### Visualisation
+- Graph drawing through `GraphToolkit.draw()`
+- Layout algorithms:
+  - Spring
+  - Circular
+  - Shell
+  - Kamada-Kawai
+- Weighted edge labels
+- Shortest-path highlighting
+- Community visualisation with categorical node colours
+- Centrality visualisation with numerical node colours and colourbars
+- Combined community and centrality visualisation using node colours and sizes
+- Three-panel comparison of degree, closeness and betweenness centrality
 
 ### PageRank
 - Pure Python implementation
@@ -816,6 +828,143 @@ Additional tests cover:
 - Mixed capacity scales.
 - Disconnected sinks.
 - Long paths exceeding the normal Python recursion limit.
+
+
+## Visualisation
+
+The visualisation module provides reusable graph drawing functions
+built on Matplotlib and NetworkX.
+
+### Layouts
+
+`compute_layout()` supports four layouts:
+
+- `spring` – force-directed layout.
+- `circular` – nodes arranged in a circle.
+- `shell` – nodes arranged in concentric shells.
+- `kamada_kawai` – energy-based layout.
+
+A predefined position dictionary can also be supplied to reuse
+node positions across multiple visualisations.
+
+### Basic graph drawing
+
+`GraphToolkit.draw()` provides a convenient interface for basic
+graph visualisation.
+
+```python
+from graph_analysis import GraphToolkit
+
+graph = GraphToolkit(directed=False)
+
+graph.add_edge("A", "B", weight=2)
+graph.add_edge("B", "C", weight=3)
+graph.add_edge("C", "A", weight=1)
+
+fig, ax, positions = graph.draw(
+    weighted_labels=True,
+    show=False,
+)
+```
+
+The lower-level `draw_graph()` function provides additional options,
+including custom node colours, colour maps and shortest-path
+highlighting.
+
+### Shortest-path highlighting
+
+A path can be highlighted by passing its node sequence to
+`draw_graph()`.
+
+```python
+from graph_analysis.algorithms import (
+    dijkstra,
+    reconstruct_path,
+)
+from graph_analysis.visualization import draw_graph
+
+distances, predecessors = dijkstra(graph, "A")
+
+path = reconstruct_path(predecessors, "A", "C")
+
+fig, ax, positions = draw_graph(
+    graph,
+    highlight_path=path,
+    show=False,
+)
+```
+
+The shortest-path algorithm and path reconstruction are separate
+from visualisation.
+
+### Community visualisation
+
+`community_node_colors()` converts community assignments into
+node colours in graph node order.
+
+`draw_community_centrality()` combines community membership and
+centrality in one visualisation:
+
+- Node colours represent community membership.
+- Node sizes represent centrality values.
+
+```python
+from graph_analysis.algorithms import (
+    louvain_communities,
+    betweenness_centrality,
+)
+from graph_analysis.visualization import (
+    draw_community_centrality,
+)
+
+communities = louvain_communities(
+    graph,
+    weight="weight",
+    seed=42,
+)
+
+centrality = betweenness_centrality(graph)
+
+fig, ax, positions = draw_community_centrality(
+    graph,
+    communities,
+    centrality,
+    show=False,
+)
+```
+
+### Centrality visualisation
+
+`node_metric_values()` aligns metric dictionaries with graph node
+order and validates their values.
+
+`node_metric_sizes()` scales metric values into visual node sizes.
+
+`draw_centrality_comparison()` creates three side-by-side
+visualisations of:
+
+- Degree centrality
+- Closeness centrality
+- Betweenness centrality
+
+All three plots use the same node positions, making structural
+differences easier to compare.
+
+### Visualisation examples
+
+The `examples/` directory contains standalone examples:
+
+| Example | Purpose |
+|---|---|
+| `shortest_path_visualization.py` | Highlight a shortest path |
+| `community_visualization.py` | Visualise detected communities |
+| `centrality_visualization.py` | Visualise centrality values |
+| `centrality_comparison.py` | Compare centrality measures |
+| `community_centrality_visualization.py` | Combine community colours and centrality-based node sizes |
+
+Visualisation functions return Matplotlib figures, axes and node
+positions, allowing further customisation before displaying or
+saving the result.
 
 ---
 
