@@ -1,3 +1,5 @@
+from graph_analysis._validation import _validate_pagerank_parameters
+
 
 def pagerank(
     graph,
@@ -22,14 +24,12 @@ def pagerank(
         If return_info=True:
             (scores, information)
     """
-    if not 0.0 <= alpha < 1.0:
-        raise ValueError("alpha must be in [0, 1)")
-
-    if max_iter <= 0:
-        raise ValueError("max_iter must be positive")
-
-    if tol <= 0:
-        raise ValueError("tol must be positive")
+    _validate_pagerank_parameters(
+        alpha,
+        max_iter,
+        tol,
+        return_info,
+    )
 
     nodes = graph.nodes()
     n = len(nodes)

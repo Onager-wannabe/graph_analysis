@@ -1,6 +1,6 @@
-
 import numpy as np
 from scipy.sparse import csc_matrix
+from graph_analysis._validation import _validate_pagerank_parameters
 
 
 def pagerank_csr(
@@ -16,14 +16,12 @@ def pagerank_csr(
     Supports directed and undirected, unweighted graphs.
     """
 
-    if not 0.0 <= alpha < 1.0:
-        raise ValueError("alpha must be in [0, 1)")
-
-    if max_iter <= 0:
-        raise ValueError("max_iter must be positive")
-
-    if tol <= 0:
-        raise ValueError("tol must be positive")
+    _validate_pagerank_parameters(
+        alpha,
+        max_iter,
+        tol,
+        return_info,
+    )
 
     nodes = graph.nodes()
     n = len(nodes)
@@ -90,56 +88,6 @@ def pagerank_csr(
         dangling_indices,
         dtype=np.int64,
     )
-
-#    source_adjacency = (
-#        graph.graph.succ
-#        if graph.is_directed()
-#        else graph.graph.adj
-#    )
-
-    # Build the transition matrix:
-    #
-    # transition[target, source] = 1 / out_degree[source]
-    #
-    # This allows us to calculate all rank contributions
-    # using one sparse matrix-vector multiplication.
-
-#    rows = []
-#    cols = []
-#    data = []
-
-#    dangling_indices = []
-
-#    for source_index, source in enumerate(nodes):
-#        neighbours = source_adjacency[source]
-#        degree = len(neighbours)
-
-#        if degree == 0:
-#            dangling_indices.append(source_index)
-#            continue
-
-#        contribution = 1.0 / degree
-
-#        for target in neighbours:
-#            rows.append(node_to_index[target])
-#            cols.append(source_index)
-#            data.append(contribution)
-
-#    transition = csr_matrix(
-#        (
-#            np.asarray(data, dtype=np.float64),
-#            (
-#                np.asarray(rows, dtype=np.int64),
-#                np.asarray(cols, dtype=np.int64),
-#            ),
-#        ),
-#        shape=(n, n),
-#    )
-
-#    dangling_indices = np.asarray(
-#        dangling_indices,
-#        dtype=np.int64,
-#    )
 
     # Uniform initial PageRank.
     rank = np.full(n, 1.0 / n, dtype=np.float64)
