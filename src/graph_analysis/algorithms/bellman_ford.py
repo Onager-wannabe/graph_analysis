@@ -1,5 +1,6 @@
 from math import inf
 
+from graph_analysis._validation import _validate_edge_weights
 
 def bellman_ford(graph, start):
     """
@@ -19,6 +20,11 @@ def bellman_ford(graph, start):
 
     if not graph.has_node(start):
         raise ValueError(f"Unknown start node: {start}")
+
+    _validate_edge_weights(
+        graph,
+        allow_negative=True,
+    )
 
     nodes = graph.nodes()
 

@@ -1,19 +1,7 @@
 import heapq
 import itertools
 import math
-
-
-def _validate_nonnegative_weights(graph):
-    """Raise ValueError if the graph contains a negative edge weight."""
-
-    for _, _, attributes in graph.edges():
-        weight = attributes.get("weight", 1.0)
-
-        if weight < 0:
-            raise ValueError(
-                "Dijkstra cannot handle negative edge weights"
-            )
-
+from graph_analysis._validation import _validate_edge_weights
 
 def _dijkstra_nonnegative(graph, start):
     """
@@ -78,7 +66,10 @@ def dijkstra(graph, start):
     if not graph.has_node(start):
         raise ValueError(f"Unknown start node: {start}")
 
-    _validate_nonnegative_weights(graph)
+    _validate_edge_weights(
+        graph,
+        allow_negative=False,
+    )
 
     return _dijkstra_nonnegative(graph, start)
 

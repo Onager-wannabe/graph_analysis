@@ -2,8 +2,7 @@
 from graph_analysis.data_structures import UnionFind
 import heapq
 from itertools import count
-
-
+from graph_analysis._validation import _validate_edge_weights
 
 def kruskal(graph):
     """
@@ -20,6 +19,11 @@ def kruskal(graph):
         raise ValueError(
             "Kruskal requires an undirected graph"
         )
+
+    _validate_edge_weights(
+        graph,
+        allow_negative=True,
+    )
 
     nodes = graph.nodes()
     edges = []
@@ -69,6 +73,11 @@ def prim(graph):
 
     if graph.is_directed():
         raise ValueError("Prim requires an undirected graph")
+
+    _validate_edge_weights(
+        graph,
+        allow_negative=True,
+    )
 
     nodes = graph.nodes()
     visited = set()

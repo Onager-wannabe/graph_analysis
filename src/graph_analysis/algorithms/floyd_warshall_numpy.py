@@ -1,7 +1,7 @@
 
 import math
 import numpy as np
-
+from graph_analysis._validation import _validate_edge_weights
 
 def floyd_warshall_numpy(graph):
     """
@@ -13,6 +13,12 @@ def floyd_warshall_numpy(graph):
     """
 
     nodes = graph.nodes()
+
+    _validate_edge_weights(
+        graph,
+        allow_negative=True,
+    )
+
     n = len(nodes)
 
     # Map arbitrary node labels to integer array indices.

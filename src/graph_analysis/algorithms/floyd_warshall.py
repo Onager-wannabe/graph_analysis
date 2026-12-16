@@ -1,5 +1,5 @@
 from math import inf
-
+from graph_analysis._validation import _validate_edge_weights
 
 def floyd_warshall(graph):
     """
@@ -17,6 +17,11 @@ def floyd_warshall(graph):
     """
 
     nodes = graph.nodes()
+
+    _validate_edge_weights(
+        graph,
+        allow_negative=True,
+    )
 
     # Initialise distance and next-hop matrices.
     distances = {
