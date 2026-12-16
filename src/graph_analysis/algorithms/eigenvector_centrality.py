@@ -1,6 +1,11 @@
 
 import math
 
+from graph_analysis._validation import (
+    _validate_eigenvector_parameters,
+    _validate_eigenvector_weights,
+)
+
 
 def _eigenvector_centrality(
     graph,
@@ -10,20 +15,11 @@ def _eigenvector_centrality(
 ):
     """Internal implementation returning centrality and iteration count."""
 
-    if (
-        isinstance(max_iter, bool)
-        or not isinstance(max_iter, int)
-        or max_iter <= 0
-    ):
-        raise ValueError("max_iter must be a positive integer")
-
-    if (
-        isinstance(tol, bool)
-        or not isinstance(tol, (int, float))
-        or not math.isfinite(tol)
-        or tol <= 0
-    ):
-        raise ValueError("tol must be a positive finite number")
+    tol = _validate_eigenvector_parameters(
+        max_iter=max_iter,
+        tol=tol,
+        return_info=False,
+    )
 
     nodes = graph.nodes()
     n = len(nodes)
@@ -35,34 +31,14 @@ def _eigenvector_centrality(
         return {nodes[0]: 1.0}, 0
 
     index = {node: i for i, node in enumerate(nodes)}
-
     incoming = [[] for _ in range(n)]
 
-    for u, v, data in graph.edges():
-        if weight is None:
-            edge_weight = 1.0
-        else:
-            edge_weight = data.get(weight, 1.0)
+    validated_edges = _validate_eigenvector_weights(
+        graph,
+        weight=weight,
+    )
 
-        if isinstance(edge_weight, bool) or not isinstance(
-            edge_weight, (int, float)
-        ):
-            raise ValueError(
-                f"Invalid edge weight on ({u}, {v}): {edge_weight}"
-            )
-
-        try:
-            edge_weight = float(edge_weight)
-        except (OverflowError, ValueError):
-            raise ValueError(
-                f"Invalid edge weight on ({u}, {v}): {edge_weight}"
-            ) from None
-
-        if not math.isfinite(edge_weight) or edge_weight < 0:
-            raise ValueError(
-                f"Invalid edge weight on ({u}, {v}): {edge_weight}"
-            )
-
+    for u, v, edge_weight in validated_edges:
         i = index[u]
         j = index[v]
 
@@ -84,9 +60,9 @@ def _eigenvector_centrality(
 
             y.append(value)
 
-        norm = math.sqrt(math.fsum(value * value for value in y))
+        norm = math.hypot(*y)
 
-        if norm == 0.0:
+        if norm == 0.0 or not math.isfinite(norm):
             raise ValueError(
                 "Eigenvector centrality is undefined for this graph"
             )
@@ -118,16 +94,45 @@ def eigenvector_centrality(
     weight="weight",
     max_iter=1000,
     tol=1e-8,
+    return_info=False,
 ):
     """
     Calculate eigenvector centrality using power iteration.
 
-    Returns a dictionary mapping nodes to centrality scores.
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Input graph.
+    weight : str or None
+        Edge attribute used as weight. Missing attributes default to 1.0.
+        If None, all edges receive equal weight.
+    max_iter : int
+        Maximum number of power iterations.
+    tol : float
+        Convergence tolerance.
+    return_info : bool
+        If True, also return the number of iterations.
+
+    Returns
+    -------
+    dict or tuple
+        Centrality scores, optionally together with iteration count.
     """
-    result, _ = _eigenvector_centrality(
+
+    _validate_eigenvector_parameters(
+        max_iter=max_iter,
+        tol=tol,
+        return_info=return_info,
+    )
+
+    result, iterations = _eigenvector_centrality(
         graph,
         weight=weight,
         max_iter=max_iter,
         tol=tol,
     )
+
+    if return_info:
+        return result, iterations
+
     return result

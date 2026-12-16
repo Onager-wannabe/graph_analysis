@@ -4,6 +4,11 @@ import math
 import numpy as np
 from scipy.sparse import coo_matrix, eye
 
+from graph_analysis._validation import (
+    _validate_eigenvector_parameters,
+    _validate_eigenvector_weights,
+)
+
 
 def eigenvector_centrality_csr(
     graph,
@@ -15,6 +20,9 @@ def eigenvector_centrality_csr(
     """
     Calculate eigenvector centrality using SciPy sparse CSR matrices.
 
+    Uses power iteration on the adjacency matrix with an identity
+    shift to improve convergence.
+
     For directed graphs, centrality is calculated from predecessors.
 
     Parameters
@@ -22,34 +30,31 @@ def eigenvector_centrality_csr(
     graph : GraphToolkit
         Input graph.
     weight : str or None
-        Edge attribute used as weight. None means unweighted.
+        Edge attribute used as weight. Missing attributes default to 1.0.
+        If None, all edges receive equal weight.
     max_iter : int
-        Maximum number of iterations.
+        Maximum number of power iterations.
     tol : float
         Convergence tolerance.
     return_info : bool
-        If True, also return iteration count.
+        If True, also return the number of iterations.
 
     Returns
     -------
     dict or tuple
-        Centrality mapping, optionally with iteration count.
+        Centrality scores, optionally together with iteration count.
+
+    Raises
+    ------
+    ValueError
+        If parameters or edge weights are invalid, or if the algorithm
+        fails to converge.
     """
-
-    if (
-        isinstance(max_iter, bool)
-        or not isinstance(max_iter, int)
-        or max_iter <= 0
-    ):
-        raise ValueError("max_iter must be a positive integer")
-
-    if (
-        isinstance(tol, bool)
-        or not isinstance(tol, (int, float))
-        or not math.isfinite(tol)
-        or tol <= 0
-    ):
-        raise ValueError("tol must be a positive finite number")
+    tol = _validate_eigenvector_parameters(
+        max_iter=max_iter,
+        tol=tol,
+        return_info=return_info,
+    )
 
     nodes = graph.nodes()
     n = len(nodes)
@@ -68,31 +73,12 @@ def eigenvector_centrality_csr(
     cols = []
     values = []
 
-    for u, v, data in graph.edges():
-        if weight is None:
-            edge_weight = 1.0
-        else:
-            edge_weight = data.get(weight, 1.0)
+    validated_edges = _validate_eigenvector_weights(
+        graph,
+        weight=weight,
+    )
 
-        if isinstance(edge_weight, bool) or not isinstance(
-            edge_weight, (int, float)
-        ):
-            raise ValueError(
-                f"Invalid edge weight on ({u}, {v}): {edge_weight}"
-            )
-
-        try:
-            edge_weight = float(edge_weight)
-        except (OverflowError, ValueError):
-            raise ValueError(
-                f"Invalid edge weight on ({u}, {v}): {edge_weight}"
-            ) from None
-
-        if not math.isfinite(edge_weight) or edge_weight < 0:
-            raise ValueError(
-                f"Invalid edge weight on ({u}, {v}): {edge_weight}"
-            )
-
+    for u, v, edge_weight in validated_edges:
         i = index[u]
         j = index[v]
 
@@ -113,7 +99,6 @@ def eigenvector_centrality_csr(
     ).tocsr()
 
     identity = eye(n, format="csr", dtype=np.float64)
-
     shifted = adjacency + identity
 
     x = np.full(n, 1.0 / math.sqrt(n), dtype=np.float64)
@@ -131,7 +116,6 @@ def eigenvector_centrality_csr(
         y /= norm
 
         difference = np.sum(np.abs(y - x))
-
         x = y
 
         if difference < n * tol:

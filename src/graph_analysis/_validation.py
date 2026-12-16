@@ -86,3 +86,85 @@ def _validate_pagerank_parameters(
 
     if not isinstance(return_info, bool):
         raise TypeError("return_info must be a bool")
+
+
+def _validate_eigenvector_parameters(
+    max_iter,
+    tol,
+    return_info,
+):
+    """Validate parameters shared by eigenvector centrality implementations."""
+
+    if (
+        isinstance(max_iter, bool)
+        or not isinstance(max_iter, int)
+        or max_iter <= 0
+    ):
+        raise ValueError("max_iter must be a positive integer")
+
+    if isinstance(tol, bool) or not isinstance(tol, Real):
+        raise ValueError("tol must be a positive finite number")
+
+    try:
+        tol = float(tol)
+    except (OverflowError, TypeError, ValueError):
+        raise ValueError(
+            "tol must be a positive finite number"
+        ) from None
+
+    if not math.isfinite(tol) or tol <= 0:
+        raise ValueError("tol must be a positive finite number")
+
+    if not isinstance(return_info, bool):
+        raise ValueError("return_info must be a bool")
+
+    return tol
+
+
+def _validate_eigenvector_weights(graph, weight="weight"):
+    """
+    Validate and convert edge weights for eigenvector centrality.
+
+    Missing weight attributes default to 1.0.
+    If weight is None, all edges receive weight 1.0.
+
+    Returns
+    -------
+    list
+        Tuples of (source, target, weight), with weights as floats.
+    """
+
+    validated = []
+
+    for source, target, attributes in graph.edges():
+        edge_weight = (
+            1.0
+            if weight is None
+            else attributes.get(weight, 1.0)
+        )
+
+        if isinstance(edge_weight, bool) or not isinstance(
+            edge_weight, Real
+        ):
+            raise ValueError(
+                f"Invalid edge weight on ({source!r}, {target!r}): "
+                f"{edge_weight!r}"
+            )
+
+        try:
+            edge_weight = float(edge_weight)
+        except (OverflowError, TypeError, ValueError):
+            raise ValueError(
+                f"Invalid edge weight on ({source!r}, {target!r}): "
+                f"{edge_weight!r}"
+            ) from None
+
+        if not math.isfinite(edge_weight) or edge_weight < 0:
+            raise ValueError(
+                f"Invalid edge weight on ({source!r}, {target!r}): "
+                f"{edge_weight!r}"
+            )
+
+        validated.append((source, target, edge_weight))
+
+    return validated
