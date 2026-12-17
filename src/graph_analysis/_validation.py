@@ -168,3 +168,96 @@ def _validate_eigenvector_weights(graph, weight="weight"):
         validated.append((source, target, edge_weight))
 
     return validated
+
+
+def _validate_louvain_parameters(
+    resolution,
+    threshold,
+    max_iter,
+    max_levels,
+):
+    """Validate parameters shared by Louvain operations."""
+
+    for name, value in (
+        ("resolution", resolution),
+        ("threshold", threshold),
+    ):
+        if isinstance(value, bool) or not isinstance(value, Real):
+            raise TypeError(f"{name} must be a real number")
+
+    try:
+        resolution = float(resolution)
+        threshold = float(threshold)
+    except (OverflowError, TypeError, ValueError):
+        raise ValueError(
+            "resolution and threshold must be finite"
+        ) from None
+
+    if not math.isfinite(resolution) or resolution <= 0:
+        raise ValueError("resolution must be positive and finite")
+
+    if not math.isfinite(threshold) or threshold < 0:
+        raise ValueError("threshold must be non-negative and finite")
+
+    for name, value in (
+        ("max_iter", max_iter),
+        ("max_levels", max_levels),
+    ):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError(f"{name} must be an integer")
+
+        if value <= 0:
+            raise ValueError(f"{name} must be positive")
+
+    return resolution, threshold
+
+
+def _validate_louvain_weights(edges, weight="weight"):
+    """
+    Validate edge weights used by Louvain.
+
+    Missing weight attributes default to 1.0.
+    If weight is None, all edges receive weight 1.0.
+
+    Returns
+    -------
+    list
+        Tuples of (source, target, weight), with weights as floats.
+    """
+
+    if weight is not None and not isinstance(weight, str):
+        raise TypeError("weight must be a string or None")
+
+    validated = []
+
+    for source, target, attributes in edges:
+        edge_weight = (
+            1.0
+            if weight is None
+            else attributes.get(weight, 1.0)
+        )
+
+        if isinstance(edge_weight, bool) or not isinstance(
+            edge_weight, Real
+        ):
+            raise TypeError(
+                f"Invalid edge weight on ({source!r}, {target!r}): "
+                "weight must be a real number"
+            )
+
+        try:
+            edge_weight = float(edge_weight)
+        except (OverflowError, TypeError, ValueError):
+            raise ValueError(
+                f"Invalid edge weight on ({source!r}, {target!r})"
+            ) from None
+
+        if not math.isfinite(edge_weight) or edge_weight < 0:
+            raise ValueError(
+                f"Invalid edge weight on ({source!r}, {target!r}): "
+                "weight must be non-negative and finite"
+            )
+
+        validated.append((source, target, edge_weight))
+
+    return validated

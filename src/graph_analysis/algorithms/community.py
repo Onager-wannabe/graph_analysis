@@ -1,12 +1,41 @@
-from collections import defaultdict
 import math
 import random
+from collections import defaultdict
+from graph_analysis._validation import (
+    _validate_louvain_parameters,
+    _validate_louvain_weights,
+)
+
 
 def _calculate_degrees(adjacency, self_loops):
-    return {
-        node: sum(adjacency[node].values()) + 2.0 * self_loops[node]
-        for node in adjacency
-    }
+    degrees = {}
+
+    for node in adjacency:
+        try:
+            degree = math.fsum(
+                (
+                    *adjacency[node].values(),
+                    self_loops[node],
+                    self_loops[node],
+                )
+            )
+        except OverflowError:
+            raise ValueError(
+                "Node degree must be finite"
+            ) from None
+
+        if not math.isfinite(degree):
+            raise ValueError(
+                "Node degree must be finite"
+            )
+
+        degrees[node] = degree
+
+    return degrees
+
+
+def _normalised_degree(degree, total_weight):
+    return (degree / total_weight) / 2.0
 
 
 def _modularity(
@@ -17,30 +46,41 @@ def _modularity(
     total_weight,
     resolution,
 ):
-    community_degree = defaultdict(float)
-    internal_weight = defaultdict(float)
+    community_degree = defaultdict(list)
+    internal_weight = defaultdict(list)
 
     for node, degree in degrees.items():
-        community_degree[communities[node]] += degree
-        internal_weight[communities[node]] += self_loops[node]
+        community = communities[node]
+        community_degree[community].append(degree)
+        internal_weight[community].append(self_loops[node])
 
     # Each undirected edge is counted exactly once.
     for node, neighbours in adjacency.items():
         for neighbour, weight in neighbours.items():
             if node < neighbour and communities[node] == communities[neighbour]:
-                internal_weight[communities[node]] += weight
+                internal_weight[communities[node]].append(weight)
 
-    return sum(
-        internal_weight[community] / total_weight
-        - resolution
-        * (degree / (2.0 * total_weight)) ** 2
-        for community, degree in community_degree.items()
-    )
+    contributions = []
+
+    for community, degree_values in community_degree.items():
+        degree = math.fsum(degree_values)
+        internal = math.fsum(internal_weight[community])
+
+        normalised_degree = _normalised_degree(
+            degree,
+            total_weight,
+        )
+
+        contributions.append(
+            internal / total_weight
+            - resolution * normalised_degree**2
+        )
+
+    return math.fsum(contributions)
 
 
 def _local_move(
     adjacency,
-    self_loops,
     degrees,
     communities,
     total_weight,
@@ -87,9 +127,11 @@ def _local_move(
             old_score = (
                 neighbour_weights.get(old_community, 0.0)
                 - resolution
-                * totals[old_community]
+                * _normalised_degree(
+                    totals[old_community],
+                    total_weight,
+                )
                 * degree
-                / (2.0 * total_weight)
             )
 
             # A new singleton community has insertion score zero.
@@ -100,9 +142,11 @@ def _local_move(
                 score = (
                     weight
                     - resolution
-                    * totals[community]
+                    * _normalised_degree(
+                        totals[community],
+                        total_weight,
+                    )
                     * degree
-                    / (2.0 * total_weight)
                 )
 
                 if score > best_score + epsilon:
@@ -198,51 +242,82 @@ def louvain_communities(
 
     Parameters
     ----------
-    graph:
-        An undirected GraphToolkit graph.
-    weight:
-        Edge attribute used as edge weight.
-    resolution:
+    graph : GraphToolkit
+        An undirected graph.
+    weight : str or None, default="weight"
+        Edge attribute used as edge weight. Missing attributes
+        default to 1.0. If None, all edges receive weight 1.0.
+    resolution : float, default=1.0
         Resolution parameter. Higher values tend to produce
-        smaller communities.
-    threshold:
-        Minimum modularity improvement between aggregation levels.
-    max_iter:
-        Maximum local-moving iterations per level.
-    max_levels:
-        Maximum number of aggregation levels.
+        smaller communities. Must be positive and finite.
+    threshold : float, default=1e-7
+        Minimum modularity improvement between aggregation
+        levels. Must be non-negative and finite.
+    max_iter : int, default=100
+        Maximum number of local-moving iterations per level.
+        Must be positive.
+    max_levels : int, default=100
+        Maximum number of aggregation levels. Must be positive.
+    order_strategy : str, default="original"
+        Node visitation order during local moving:
+
+        - "original": graph insertion order.
+        - "sorted": sorted internal node indices.
+        - "shuffled": randomised order.
+
+    seed : int, float, str, bytes, bytearray or None, default=None
+        Seed used by the random number generator. Relevant when
+        order_strategy="shuffled". Identical seeds produce
+        reproducible results.
 
     Returns
     -------
     list[set]
-        A list of communities, each represented by a set of nodes.
+        Communities represented as sets of original graph nodes.
+        Every node belongs to exactly one community.
+
+    Raises
+    ------
+    TypeError
+        If parameters have invalid types or edge weights are not
+        real numbers.
+    ValueError
+        If numerical parameters are outside their valid ranges,
+        edge weights are negative or non-finite, or the graph is
+        directed.
 
     Notes
     -----
     The implementation supports non-negative edge weights.
+    Self-loops are supported. Zero-weight edges are ignored.
     Directed graphs are not supported.
     """
-
-    if not math.isfinite(resolution) or resolution <= 0:
-        raise ValueError("resolution must be positive and finite")
-
-    if not math.isfinite(threshold) or threshold < 0:
-        raise ValueError("threshold must be non-negative and finite")
-
-    if not isinstance(max_iter, int) or max_iter <= 0:
-        raise ValueError("max_iter must be a positive integer")
-
-    if not isinstance(max_levels, int) or max_levels <= 0:
-        raise ValueError("max_levels must be a positive integer")
+    resolution, threshold = _validate_louvain_parameters(
+        resolution=resolution,
+        threshold=threshold,
+        max_iter=max_iter,
+        max_levels=max_levels,
+    )
 
     nx_graph = graph.graph
 
     if nx_graph.is_directed():
         raise ValueError("Louvain requires an undirected graph")
 
+    if not isinstance(order_strategy, str):
+        raise TypeError("order_strategy must be a string")
+
     if order_strategy not in ("original", "sorted", "shuffled"):
         raise ValueError(
             "order_strategy must be 'original', 'sorted' or 'shuffled'"
+        )
+
+    if isinstance(seed, bool) or not isinstance(
+        seed,
+        (type(None), int, float, str, bytes, bytearray),
+    ):
+        raise TypeError(
+            "seed must be None, int, float, str, bytes or bytearray"
         )
 
     rng = random.Random(seed)
@@ -267,12 +342,10 @@ def louvain_communities(
         for index in range(node_count)
     }
 
-    for source, target, attributes in nx_graph.edges(data=True):
-        edge_weight = float(attributes.get(weight, 1.0))
-
-        if not math.isfinite(edge_weight) or edge_weight < 0:
-            raise ValueError("Edge weights must be non-negative and finite")
-
+    for source, target, edge_weight in _validate_louvain_weights(
+        nx_graph.edges(data=True),
+        weight=weight,
+    ):
         if edge_weight == 0:
             continue
 
@@ -285,10 +358,24 @@ def louvain_communities(
             adjacency[u][v] = adjacency[u].get(v, 0.0) + edge_weight
             adjacency[v][u] = adjacency[v].get(u, 0.0) + edge_weight
 
-    total_weight = (
-        sum(self_loops.values())
-        + sum(sum(neighbours.values()) for neighbours in adjacency.values()) / 2.0
-    )
+    try:
+        total_weight = math.fsum(
+            (
+                math.fsum(self_loops.values()),
+                math.fsum(
+                    math.fsum(neighbours.values()) / 2.0
+                    for neighbours in adjacency.values()
+                ),
+            )
+        )
+    except OverflowError:
+        raise ValueError(
+            "Total edge weight must be finite"
+        ) from None
+    if not math.isfinite(total_weight):
+        raise ValueError(
+            "Total edge weight must be finite"
+        )
 
     if total_weight == 0:
         return [{node} for node in original_nodes]
@@ -318,10 +405,8 @@ def louvain_communities(
             for node in adjacency
         }
 
-
         communities = _local_move(
             adjacency,
-            self_loops,
             degrees,
             communities,
             total_weight,
