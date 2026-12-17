@@ -371,6 +371,59 @@ Both functions return a tuple containing:
 
 Here, \(V\) is the number of vertices and \(E\) is the number of edges.
 
+## Topological Sorting
+
+The library provides two algorithms for computing a topological ordering of a directed acyclic graph (DAG):
+
+- `topological_sort()` — uses Kahn's algorithm with an in-degree counter and a queue.
+- `topological_sort_dfs()` — uses iterative depth-first search with three-state cycle detection.
+
+Both algorithms return a list of nodes in topological order. For every directed edge `u -> v`, node `u` appears before node `v`.
+
+### Usage
+
+```python
+from graph_analysis.graph_toolkit import GraphToolkit
+from graph_analysis.algorithms import (
+    topological_sort,
+    topological_sort_dfs,
+)
+
+graph = GraphToolkit(directed=True)
+
+graph.add_edge("A", "C")
+graph.add_edge("B", "C")
+graph.add_edge("B", "D")
+graph.add_edge("C", "E")
+graph.add_edge("D", "F")
+graph.add_edge("E", "F")
+
+kahn_order = topological_sort(graph)
+dfs_order = topological_sort_dfs(graph)
+
+print("Kahn:", kahn_order)
+print("DFS:", dfs_order)
+```
+
+### Behaviour and validation
+
+- Both algorithms require a directed graph.
+- Directed cycles, including self-loops, raise `ValueError`.
+- Empty graphs return an empty list.
+- Isolated nodes are included in the resulting ordering.
+- Disconnected directed acyclic graphs are supported.
+- Multiple valid topological orderings may exist, so the two algorithms are not guaranteed to return identical results.
+- The DFS implementation uses an explicit stack instead of recursion, avoiding Python's recursion-depth limit.
+
+### Time complexity
+
+| Algorithm | Time complexity | Main data structure |
+|---|---|---|
+| Kahn's algorithm | \(O(V + E)\) | Queue and in-degree counter |
+| Iterative DFS | \(O(V + E)\) | Explicit stack and state dictionary |
+
+Here, \(V\) is the number of vertices and \(E\) is the number of edges.
+
 ## PageRank
 
 The library provides three PageRank implementations with different performance characteristics and use cases.

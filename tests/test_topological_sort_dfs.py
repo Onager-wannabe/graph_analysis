@@ -124,3 +124,14 @@ def test_dfs_topological_sort_long_chain():
     order = topological_sort_dfs(graph)
 
     assert order == list(range(2001))
+
+
+def test_dfs_topological_sort_cycle_in_disconnected_component():
+    graph = GraphToolkit(directed=True)
+
+    graph.add_edge("A", "B")
+    graph.add_edge("C", "D")
+    graph.add_edge("D", "C")
+
+    with pytest.raises(ValueError, match="cycle"):
+        topological_sort_dfs(graph)

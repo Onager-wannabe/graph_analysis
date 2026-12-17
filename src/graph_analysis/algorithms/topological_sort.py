@@ -4,12 +4,34 @@ from collections import deque
 
 def topological_sort(graph):
     """
-    Return a topological ordering of a directed acyclic graph.
+    Return a topological ordering of a directed acyclic graph (DAG).
 
-    Raises:
-        ValueError: If the graph is undirected or contains a cycle.
+    Uses Kahn's algorithm with an in-degree counter and a queue.
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Directed graph to sort.
+
+    Returns
+    -------
+    list
+        Nodes in topological order. For every directed edge u -> v,
+        u appears before v.
+
+    Raises
+    ------
+    ValueError
+        If the graph is undirected or contains a directed cycle.
+
+    Notes
+    -----
+    An empty graph returns an empty list.
+    Multiple valid topological orderings may exist.
+
+    Time complexity: O(V + E), where V is the number of nodes
+    and E is the number of edges.
     """
-
     if not graph.is_directed():
         raise ValueError("Topological sort requires a directed graph")
 
@@ -43,19 +65,45 @@ def topological_sort(graph):
 
     return result
 
+
 def topological_sort_dfs(graph):
     """
-    Return a topological ordering using iterative DFS.
+    Return a topological ordering using iterative depth-first search.
 
     Uses three states:
-        0 = WHITE: not visited
-        1 = GREY: currently being processed
-        2 = BLACK: completely processed
+        WHITE: not visited
+        GREY: currently being processed
+        BLACK: completely processed
 
-    Raises:
-        ValueError: If the graph is undirected or contains a cycle.
+    A directed edge to a GREY node indicates a cycle.
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Directed graph to sort.
+
+    Returns
+    -------
+    list
+        Nodes in topological order. For every directed edge u -> v,
+        u appears before v.
+
+    Raises
+    ------
+    ValueError
+        If the graph is undirected or contains a directed cycle.
+
+    Notes
+    -----
+    The implementation uses an explicit stack instead of recursion,
+    avoiding Python's recursion-depth limit.
+
+    An empty graph returns an empty list.
+    Multiple valid topological orderings may exist.
+
+    Time complexity: O(V + E), where V is the number of nodes
+    and E is the number of edges.
     """
-
     if not graph.is_directed():
         raise ValueError("Topological sort requires a directed graph")
 
