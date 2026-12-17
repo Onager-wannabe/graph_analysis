@@ -771,6 +771,10 @@ The implementations require:
 - A capacity attribute on every edge.
 - Numeric, finite and non-negative capacities.
 
+The `capacity` parameter must be a string, and `return_flows` must be a boolean.
+
+Invalid parameter types raise `TypeError`. Invalid graph configurations or capacity values raise `ValueError`.
+
 Boolean values are not accepted as capacities.
 
 Capacities are converted to floating-point values internally. Consequently, very large integers may lose precision.
