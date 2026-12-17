@@ -211,3 +211,35 @@ def test_small_capacity_flow_conservation():
     assert math.isclose(flows[("a", "t")], 1e-15, rel_tol=1e-12)
     
       
+@pytest.mark.parametrize(
+    "capacity",
+    [None, 1, True, [], {}],
+)
+def test_invalid_capacity_parameter(capacity):
+    graph = GraphToolkit(directed=True)
+    graph.add_edge("s", "t", capacity=10)
+
+    with pytest.raises(TypeError):
+        dinic_max_flow(
+            graph,
+            "s",
+            "t",
+            capacity=capacity,
+        )
+
+
+@pytest.mark.parametrize(
+    "return_flows",
+    [None, 1, "yes", []],
+)
+def test_invalid_return_flows_parameter(return_flows):
+    graph = GraphToolkit(directed=True)
+    graph.add_edge("s", "t", capacity=10)
+
+    with pytest.raises(TypeError):
+        dinic_max_flow(
+            graph,
+            "s",
+            "t",
+            return_flows=return_flows,
+        )

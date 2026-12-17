@@ -2,6 +2,11 @@
 from collections import deque
 import math
 
+from graph_analysis._validation import (
+    _build_residual_network,
+    _validate_flow_parameters,
+)
+
 
 def edmonds_karp(
     graph,
@@ -16,62 +21,14 @@ def edmonds_karp(
     Supports directed graphs, including antiparallel edges
     and self-loops.
     """
+    _validate_flow_parameters(capacity, return_flows)
 
-    nx_graph = graph.graph
-
-    if not nx_graph.is_directed():
-        raise ValueError("Maximum flow requires a directed graph.")
-
-    if source not in nx_graph:
-        raise ValueError("Source node does not exist.")
-
-    if sink not in nx_graph:
-        raise ValueError("Sink node does not exist.")
-
-    if source == sink:
-        raise ValueError("Source and sink must be different.")
-
-    # Each residual edge is represented independently:
-    # [destination, reverse_edge_index, residual_capacity]
-
-    residual = {node: [] for node in nx_graph.nodes}
-    original_edges = []
-
-    for u, v, data in nx_graph.edges(data=True):
-        if capacity not in data:
-            raise ValueError(
-                f"Edge ({u}, {v}) has no '{capacity}' attribute."
-            )
-
-        cap = data[capacity]
-
-        if isinstance(cap, bool) or not isinstance(cap, (int, float)):
-            raise ValueError(
-                f"Invalid capacity on edge ({u}, {v}): {cap}"
-            )
-
-        try:
-            cap = float(cap)
-        except (OverflowError, TypeError, ValueError):
-            raise ValueError(
-                f"Invalid capacity on edge ({u}, {v}): {cap}"
-            ) from None
-
-        if not math.isfinite(cap) or cap < 0:
-            raise ValueError(
-                f"Invalid capacity on edge ({u}, {v}): {cap}"
-            )
-
-        forward_index = len(residual[u])
-        reverse_index = len(residual[v])
-
-        if u == v:
-            reverse_index += 1
-
-        residual[u].append([v, reverse_index, cap])
-        residual[v].append([u, forward_index, 0.0])
-
-        original_edges.append((u, v, forward_index, cap))
+    residual, original_edges = _build_residual_network(
+        graph,
+        source,
+        sink,
+        capacity,
+    )
 
     max_flow = 0.0
 

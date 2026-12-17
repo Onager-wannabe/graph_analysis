@@ -1,4 +1,3 @@
-
 import math
 from numbers import Rational, Real
 
@@ -298,3 +297,72 @@ def _validate_label_propagation_parameters(
 
     if not isinstance(return_info, bool):
         raise TypeError("return_info must be a bool")
+
+
+def _validate_flow_parameters(capacity, return_flows):
+    """Validate parameters shared by maximum-flow algorithms."""
+
+    if not isinstance(capacity, str):
+        raise TypeError("capacity must be a string")
+
+    if not isinstance(return_flows, bool):
+        raise TypeError("return_flows must be a bool")
+
+
+def _build_residual_network(graph, source, sink, capacity):
+    """Validate a maximum-flow problem and build its residual network."""
+
+    nx_graph = graph.graph
+
+    if not nx_graph.is_directed():
+        raise ValueError("Maximum flow requires a directed graph.")
+
+    if source not in nx_graph:
+        raise ValueError("Source node does not exist.")
+
+    if sink not in nx_graph:
+        raise ValueError("Sink node does not exist.")
+
+    if source == sink:
+        raise ValueError("Source and sink must be different.")
+
+    residual = {node: [] for node in nx_graph.nodes}
+    original_edges = []
+
+    for u, v, data in nx_graph.edges(data=True):
+        if capacity not in data:
+            raise ValueError(
+                f"Edge ({u}, {v}) has no '{capacity}' attribute."
+            )
+
+        cap = data[capacity]
+
+        if isinstance(cap, bool) or not isinstance(cap, (int, float)):
+            raise ValueError(
+                f"Invalid capacity on edge ({u}, {v}): {cap}"
+            )
+
+        try:
+            cap = float(cap)
+        except (OverflowError, TypeError, ValueError):
+            raise ValueError(
+                f"Invalid capacity on edge ({u}, {v}): {cap}"
+            ) from None
+
+        if not math.isfinite(cap) or cap < 0:
+            raise ValueError(
+                f"Invalid capacity on edge ({u}, {v}): {cap}"
+            )
+
+        forward_index = len(residual[u])
+        reverse_index = len(residual[v])
+
+        if u == v:
+            reverse_index += 1
+
+        residual[u].append([v, reverse_index, cap])
+        residual[v].append([u, forward_index, 0.0])
+
+        original_edges.append((u, v, forward_index, cap))
+
+    return residual, original_edges

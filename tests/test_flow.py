@@ -135,3 +135,37 @@ def test_self_loop():
     assert max_flow == 10.0
     assert flows[("s", "s")] == 0.0
     assert flows[("s", "t")] == 10.0
+
+
+@pytest.mark.parametrize(
+    "capacity",
+    [None, 1, True, [], {}],
+)
+def test_invalid_capacity_parameter(capacity):
+    graph = GraphToolkit(directed=True)
+    graph.add_edge("s", "t", capacity=10)
+
+    with pytest.raises(TypeError):
+        edmonds_karp(
+            graph,
+            "s",
+            "t",
+            capacity=capacity,
+        )
+
+
+@pytest.mark.parametrize(
+    "return_flows",
+    [None, 1, "yes", []],
+)
+def test_invalid_return_flows_parameter(return_flows):
+    graph = GraphToolkit(directed=True)
+    graph.add_edge("s", "t", capacity=10)
+
+    with pytest.raises(TypeError):
+        edmonds_karp(
+            graph,
+            "s",
+            "t",
+            return_flows=return_flows,
+        )
