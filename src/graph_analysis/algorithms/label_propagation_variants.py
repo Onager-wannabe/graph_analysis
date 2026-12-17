@@ -2,7 +2,11 @@
 from collections import defaultdict
 import math
 import random
-from numbers import Real
+
+from graph_analysis._validation import (
+    _validate_label_propagation_parameters,
+    _validate_label_propagation_weights,
+)
 
 
 def label_propagation_synchronous(
@@ -17,11 +21,11 @@ def label_propagation_synchronous(
     if graph.is_directed():
         raise ValueError("Label Propagation requires an undirected graph")
 
-    if isinstance(max_iter, bool) or not isinstance(max_iter, int):
-        raise TypeError("max_iter must be an integer")
-
-    if max_iter <= 0:
-        raise ValueError("max_iter must be positive")
+    _validate_label_propagation_parameters(
+        max_iter,
+        seed,
+        return_info,
+    )
 
     nx_graph = graph.graph
     nodes = list(nx_graph.nodes())
@@ -35,25 +39,18 @@ def label_propagation_synchronous(
     node_to_id = {node: i for i, node in enumerate(nodes)}
     adjacency = [[] for _ in range(n)]
 
-    for u, v, data in nx_graph.edges(data=True):
-        w = data.get(weight, 1.0)
-
-        if isinstance(w, bool) or not isinstance(w, Real):
-            raise TypeError("Edge weights must be numeric")
-
-        if not math.isfinite(w) or w < 0:
-            raise ValueError(
-                "Edge weights must be finite and non-negative"
-            )
-
+    for u, v, w in _validate_label_propagation_weights(
+        nx_graph.edges(data=True),
+        weight=weight,
+    ):
         if u == v or w == 0.0:
             continue
 
         i = node_to_id[u]
         j = node_to_id[v]
 
-        adjacency[i].append((j, float(w)))
-        adjacency[j].append((i, float(w)))
+        adjacency[i].append((j, w))
+        adjacency[j].append((i, w))
 
     rng = random.Random(seed)
 

@@ -212,9 +212,9 @@ def _validate_louvain_parameters(
     return resolution, threshold
 
 
-def _validate_louvain_weights(edges, weight="weight"):
+def _validate_nonnegative_edge_weights(edges, weight="weight"):
     """
-    Validate edge weights used by Louvain.
+    Validate and convert non-negative edge weights.
 
     Missing weight attributes default to 1.0.
     If weight is None, all edges receive weight 1.0.
@@ -261,3 +261,40 @@ def _validate_louvain_weights(edges, weight="weight"):
         validated.append((source, target, edge_weight))
 
     return validated
+
+
+def _validate_louvain_weights(edges, weight="weight"):
+    """Validate edge weights used by Louvain."""
+
+    return _validate_nonnegative_edge_weights(edges, weight)
+
+
+def _validate_label_propagation_weights(edges, weight="weight"):
+    """Validate edge weights used by Label Propagation."""
+
+    return _validate_nonnegative_edge_weights(edges, weight)
+
+
+def _validate_label_propagation_parameters(
+    max_iter,
+    seed,
+    return_info,
+):
+    """Validate parameters shared by Label Propagation implementations."""
+
+    if isinstance(max_iter, bool) or not isinstance(max_iter, int):
+        raise TypeError("max_iter must be an integer")
+
+    if max_iter <= 0:
+        raise ValueError("max_iter must be positive")
+
+    if isinstance(seed, bool) or not isinstance(
+        seed,
+        (type(None), int, float, str, bytes, bytearray),
+    ):
+        raise TypeError(
+            "seed must be None, int, float, str, bytes or bytearray"
+        )
+
+    if not isinstance(return_info, bool):
+        raise TypeError("return_info must be a bool")

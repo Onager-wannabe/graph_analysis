@@ -7,6 +7,10 @@ from collections import defaultdict
 from typing import Hashable
 
 from graph_analysis.graph_toolkit import GraphToolkit
+from graph_analysis._validation import (
+    _validate_label_propagation_parameters,
+    _validate_label_propagation_weights,
+)
 
 
 def label_propagation(
@@ -42,12 +46,11 @@ def label_propagation(
     if graph.is_directed():
         raise ValueError("Label Propagation requires an undirected graph.")
 
-    if (
-        not isinstance(max_iter, int)
-        or isinstance(max_iter, bool)
-        or max_iter <= 0
-    ):
-        raise ValueError("max_iter must be a positive integer.")
+    _validate_label_propagation_parameters(
+        max_iter,
+        seed,
+        return_info,
+    )
 
     nx_graph = graph.graph
     nodes = list(nx_graph.nodes())
@@ -67,26 +70,16 @@ def label_propagation(
         Hashable, list[tuple[Hashable, float]]
     ] = {node: [] for node in nodes}
 
-    for u, v, data in nx_graph.edges(data=True):
-        edge_weight = data.get(weight, 1.0)
-
-        if not isinstance(edge_weight, (int, float)):
-            raise ValueError(
-                f"Edge weight must be numeric: {u!r} - {v!r}"
-            )
-
-        if not math.isfinite(edge_weight) or edge_weight < 0:
-            raise ValueError(
-                f"Edge weights must be finite and non-negative: "
-                f"{u!r} - {v!r}"
-            )
-
+    for u, v, edge_weight in _validate_label_propagation_weights(
+        nx_graph.edges(data=True),
+        weight=weight,
+    ):
         # Self-loops do not participate in label voting.
         if u == v:
             continue
 
-        adjacency[u].append((v, float(edge_weight)))
-        adjacency[v].append((u, float(edge_weight)))
+        adjacency[u].append((v, edge_weight))
+        adjacency[v].append((u, edge_weight))
 
     converged = False
     iterations = 0

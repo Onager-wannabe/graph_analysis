@@ -128,6 +128,7 @@ def test_zero_weight_edges():
     # No positive voting weight: each node retains its own label.
     assert len(communities) == 2
 
+
 def test_label_propagation_diagnostics():
     graph = make_two_communities()
 
@@ -144,3 +145,110 @@ def test_label_propagation_diagnostics():
             f"iterations={info['iterations']}, "
             f"converged={info['converged']}"
         )
+
+
+@pytest.mark.parametrize(
+    "weight",
+    [None, "weight", "cost"],
+)
+def test_valid_weight_parameters(weight):
+    graph = GraphToolkit()
+    graph.add_edge(1, 2, weight=2.0, cost=3.0)
+
+    communities = label_propagation(
+        graph,
+        weight=weight,
+        seed=42,
+    )
+
+    assert set().union(*communities) == {1, 2}
+
+
+@pytest.mark.parametrize(
+    "weight",
+    [1, True, [], {}],
+)
+def test_invalid_weight_parameter(weight):
+    graph = GraphToolkit()
+    graph.add_edge(1, 2)
+
+    with pytest.raises(TypeError):
+        label_propagation(graph, weight=weight)
+
+
+@pytest.mark.parametrize(
+    "weight",
+    [True, "invalid", None],
+)
+def test_invalid_edge_weight_types(weight):
+    graph = GraphToolkit()
+    graph.add_edge(1, 2, weight=weight)
+
+    with pytest.raises(TypeError):
+        label_propagation(graph)
+
+
+@pytest.mark.parametrize(
+    "weight",
+    [-1.0, float("nan"), float("inf"), float("-inf")],
+)
+def test_invalid_edge_weight_values(weight):
+    graph = GraphToolkit()
+    graph.add_edge(1, 2, weight=weight)
+
+    with pytest.raises(ValueError):
+        label_propagation(graph)
+
+
+@pytest.mark.parametrize(
+    "max_iter",
+    [None, True, 1.5, "10"],
+)
+def test_invalid_max_iter_types(max_iter):
+    graph = make_two_communities()
+
+    with pytest.raises(TypeError):
+        label_propagation(graph, max_iter=max_iter)
+
+
+@pytest.mark.parametrize("max_iter", [0, -1])
+def test_invalid_max_iter_values(max_iter):
+    graph = make_two_communities()
+
+    with pytest.raises(ValueError):
+        label_propagation(graph, max_iter=max_iter)
+
+
+@pytest.mark.parametrize("return_info", [None, 1, "yes", []])
+def test_invalid_return_info(return_info):
+    graph = make_two_communities()
+
+    with pytest.raises(TypeError):
+        label_propagation(graph, return_info=return_info)
+
+
+@pytest.mark.parametrize(
+    "seed",
+    [None, 42, 3.14, "experiment", b"experiment"],
+)
+def test_valid_seed_types(seed):
+    graph = make_two_communities()
+
+    communities = label_propagation(
+        graph,
+        seed=seed,
+        return_info=False,
+    )
+
+    assert set().union(*communities) == set(range(10))
+
+
+@pytest.mark.parametrize(
+    "seed",
+    [True, [], {}, object()],
+)
+def test_invalid_seed_types(seed):
+    graph = make_two_communities()
+
+    with pytest.raises(TypeError):
+        label_propagation(graph, seed=seed)
