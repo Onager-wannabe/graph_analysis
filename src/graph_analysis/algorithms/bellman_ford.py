@@ -2,20 +2,39 @@ from math import inf
 
 from graph_analysis._validation import _validate_edge_weights
 
+
 def bellman_ford(graph, start):
+
     """
-    Calculate shortest distances from start using Bellman-Ford.
+    Calculate shortest paths from a starting node using Bellman-Ford.
 
-    Supports negative edge weights and detects reachable
-    negative-weight cycles.
+    Supports negative edge weights and detects negative-weight cycles
+    reachable from the starting node. Unreachable nodes retain infinite
+    distances and have no predecessor.
 
-    Returns:
-        distances: Dictionary mapping nodes to shortest distances.
-        predecessors: Dictionary mapping nodes to predecessors.
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Graph to analyse.
+    start : node
+        Starting node. Must exist in the graph.
 
-    Raises:
-        ValueError: If start does not exist.
-        ValueError: If a reachable negative-weight cycle exists.
+    Returns
+    -------
+    tuple
+        A pair containing:
+        - distances : dict
+            Mapping of each node to its shortest distance from start.
+            Unreachable nodes have distance math.inf.
+        - predecessors : dict
+            Mapping of nodes to their predecessors on shortest paths.
+            The starting node and unreachable nodes have predecessor None.
+
+    Raises
+    ------
+    ValueError
+        If the starting node does not exist, an edge weight is invalid,
+        or a negative-weight cycle is reachable from the starting node.
     """
 
     if not graph.has_node(start):

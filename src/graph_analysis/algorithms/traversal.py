@@ -4,19 +4,27 @@ from collections import deque
 
 def bfs(graph, start):
     """
-    Breadth First Search.
+    Traverse a graph using Breadth-First Search.
+
+    Visits nodes level by level, starting from the specified node.
+    Only nodes reachable from the starting node are visited.
 
     Parameters
     ----------
     graph : GraphToolkit
         Graph to traverse.
     start : node
-        Starting node.
+        Starting node. Must exist in the graph.
 
     Returns
     -------
     list
         Nodes in BFS traversal order.
+
+    Raises
+    ------
+    ValueError
+        If the starting node does not exist in the graph.
     """
 
     if not graph.has_node(start):
@@ -46,9 +54,28 @@ def bfs(graph, start):
 
 def dfs(graph, start):
     """
-    Depth First Search.
+    Traverse a graph using iterative Depth-First Search.
 
-    Iterative implementation using a stack.
+    Uses a stack instead of recursion. Neighbours are pushed in
+    reverse order to preserve their original order during traversal.
+    Only nodes reachable from the starting node are visited.
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Graph to traverse.
+    start : node
+        Starting node. Must exist in the graph.
+
+    Returns
+    -------
+    list
+        Nodes in DFS traversal order.
+
+    Raises
+    ------
+    ValueError
+        If the starting node does not exist in the graph.
     """
 
     if not graph.has_node(start):

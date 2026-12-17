@@ -3,13 +3,39 @@ import math
 import numpy as np
 from graph_analysis._validation import _validate_edge_weights
 
+
 def floyd_warshall_numpy(graph):
     """
-    Floyd-Warshall using NumPy arrays.
+    Calculate all-pairs shortest paths using a NumPy implementation
+    of the Floyd-Warshall algorithm.
 
-    Returns:
-        distances: Nested dictionary with shortest distances.
-        next_hop: Nested dictionary used for path reconstruction.
+    Supports directed and undirected graphs and negative edge weights,
+    provided the graph contains no negative-weight cycles.
+
+    The returned data structures have the same format as those
+    returned by floyd_warshall().
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Graph to analyse.
+
+    Returns
+    -------
+    tuple
+        A pair containing:
+        - distances : dict of dict
+            Shortest distances between every pair of nodes.
+            Unreachable pairs have distance math.inf.
+        - next_hop : dict of dict
+            Next node on the shortest path from each source to each target.
+            Unreachable pairs have value None.
+
+    Raises
+    ------
+    ValueError
+        If an edge weight is invalid or the graph contains a
+        negative-weight cycle.
     """
 
     nodes = graph.nodes()

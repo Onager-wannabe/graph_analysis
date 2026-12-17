@@ -1,19 +1,36 @@
 from math import inf
 from graph_analysis._validation import _validate_edge_weights
 
+
 def floyd_warshall(graph):
     """
-    Calculate shortest paths between all pairs of nodes.
+    Calculate shortest paths between all pairs of nodes using
+    the Floyd-Warshall algorithm.
 
-    Supports directed and undirected graphs, including negative
-    edge weights, provided there are no negative-weight cycles.
+    Supports directed and undirected graphs and negative edge weights,
+    provided the graph contains no negative-weight cycles.
 
-    Returns:
-        distances: Dictionary of dictionaries containing distances.
-        next_hop: Dictionary used to reconstruct shortest paths.
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Graph to analyse.
 
-    Raises:
-        ValueError: If the graph contains a negative-weight cycle.
+    Returns
+    -------
+    tuple
+        A pair containing:
+        - distances : dict of dict
+            Shortest distances between every pair of nodes.
+            Unreachable pairs have distance math.inf.
+        - next_hop : dict of dict
+            Next node on the shortest path from each source to each target.
+            Unreachable pairs have value None.
+
+    Raises
+    ------
+    ValueError
+        If an edge weight is invalid or the graph contains a
+        negative-weight cycle.
     """
 
     nodes = graph.nodes()
@@ -84,11 +101,30 @@ def floyd_warshall(graph):
 
 def reconstruct_all_pairs_path(next_hop, start, target):
     """
-    Reconstruct a shortest path using the next-hop matrix.
+    Reconstruct a shortest path using a next-hop matrix.
 
-    Returns:
-        List of nodes forming the path.
-        Empty list if either node is unknown or target is unreachable.
+    Parameters
+    ----------
+    next_hop : dict of dict
+        Next-hop matrix returned by floyd_warshall() or
+        floyd_warshall_numpy().
+    start : node
+        Starting node.
+    target : node
+        Destination node.
+
+    Returns
+    -------
+    list
+        Nodes forming the path from start to target, including both
+        endpoints. Returns an empty list if either node is unknown
+        or the target is unreachable.
+
+    Raises
+    ------
+    RuntimeError
+        If the next-hop matrix contains an invalid path resulting
+        in an excessive number of steps.
     """
 
     if start not in next_hop or target not in next_hop:

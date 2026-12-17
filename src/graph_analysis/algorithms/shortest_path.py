@@ -61,7 +61,37 @@ def _dijkstra_nonnegative(graph, start):
 
 
 def dijkstra(graph, start):
-    """Calculate shortest paths from start using Dijkstra's algorithm."""
+    """
+    Calculate shortest paths from a starting node using Dijkstra's algorithm.
+
+    Supports directed and undirected graphs with nonnegative edge weights.
+    Nodes that cannot be reached from the starting node retain an infinite
+    distance and have no predecessor.
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Graph to analyse.
+    start : node
+        Starting node. Must exist in the graph.
+
+    Returns
+    -------
+    tuple
+        A pair containing:
+        - distances : dict
+            Mapping of each node to its shortest distance from start.
+            Unreachable nodes have distance math.inf.
+        - predecessors : dict
+            Mapping of each node to its predecessor on the shortest path.
+            The starting node and unreachable nodes have predecessor None.
+
+    Raises
+    ------
+    ValueError
+        If the starting node does not exist or the graph contains
+        negative or otherwise invalid edge weights.
+    """
 
     if not graph.has_node(start):
         raise ValueError(f"Unknown start node: {start}")
@@ -75,7 +105,26 @@ def dijkstra(graph, start):
 
 
 def reconstruct_path(predecessors, start, target):
-    """Reconstruct a shortest path from a predecessor dictionary."""
+    """
+    Reconstruct a path from a predecessor dictionary.
+
+    Parameters
+    ----------
+    predecessors : dict
+        Mapping of nodes to their predecessor nodes, typically returned
+        by dijkstra().
+    start : node
+        Starting node of the path.
+    target : node
+        Destination node.
+
+    Returns
+    -------
+    list
+        Nodes forming the path from start to target, including both
+        endpoints. Returns an empty list if either endpoint is missing
+        or no path can be reconstructed.
+    """
 
     if start not in predecessors or target not in predecessors:
         return []
