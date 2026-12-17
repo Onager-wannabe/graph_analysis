@@ -120,3 +120,29 @@ def test_kruskal_default_weight():
 
     assert total_weight == 2
     assert len(edges) == 2
+
+
+def test_kruskal_equal_weights():
+    graph = GraphToolkit(directed=False)
+
+    graph.add_edge("A", "B", weight=1)
+    graph.add_edge("A", "C", weight=1)
+    graph.add_edge("B", "C", weight=1)
+
+    edges, total_weight = kruskal(graph)
+
+    assert total_weight == 2
+    assert len(edges) == 2
+
+
+def test_kruskal_mixed_node_types():
+    graph = GraphToolkit(directed=False)
+
+    graph.add_edge("A", 1, weight=2)
+    graph.add_edge(1, ("B",), weight=3)
+    graph.add_edge("A", ("B",), weight=4)
+
+    edges, total_weight = kruskal(graph)
+
+    assert total_weight == 5
+    assert len(edges) == 2

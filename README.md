@@ -316,6 +316,61 @@ The individual algorithm modules contain the corresponding implementations and i
 
 ---
 
+## Minimum Spanning Trees
+
+The library provides two minimum spanning tree algorithms:
+
+- `kruskal()` — uses Kruskal's algorithm with a Union-Find data structure.
+- `prim()` — uses Prim's algorithm with a binary heap.
+
+Both algorithms operate on undirected graphs.
+For disconnected graphs, they return a minimum spanning forest.
+
+### Usage
+
+```python
+from graph_analysis.graph_toolkit import GraphToolkit
+from graph_analysis.algorithms.spanning_tree import kruskal, prim
+
+graph = GraphToolkit(directed=False)
+
+graph.add_edge("A", "B", weight=2.0)
+graph.add_edge("A", "C", weight=1.0)
+graph.add_edge("B", "C", weight=3.0)
+graph.add_edge("C", "D", weight=2.0)
+
+kruskal_edges, kruskal_weight = kruskal(graph)
+prim_edges, prim_weight = prim(graph)
+
+print("Kruskal:", kruskal_edges, kruskal_weight)
+print("Prim:", prim_edges, prim_weight)
+```
+
+Both functions return a tuple containing:
+
+- `selected_edges`: A list of `(source, target, weight)` tuples.
+- `total_weight`: The sum of the selected edge weights.
+
+### Behaviour and validation
+
+- Missing edge weight attributes default to `1.0`.
+- Negative edge weights are supported.
+- Disconnected graphs produce a minimum spanning forest.
+- Isolated nodes are included implicitly as separate components.
+- Empty graphs and single-node graphs return an empty edge list and a total weight of `0`.
+- Directed graphs raise `ValueError`.
+- Invalid edge weights raise `TypeError` or `ValueError`, depending on the validation failure.
+- When multiple minimum spanning trees have the same total weight, either algorithm may return one of several valid solutions.
+
+### Time complexity
+
+| Algorithm | Time complexity | Main data structure |
+|---|---|---|
+| Kruskal | \(O(E \log E)\) | Union-Find |
+| Prim | \(O((V + E) \log V)\) | Binary heap |
+
+Here, \(V\) is the number of vertices and \(E\) is the number of edges.
+
 ## PageRank
 
 The library provides three PageRank implementations with different performance characteristics and use cases.
@@ -366,7 +421,8 @@ for alpha in (0.70, 0.80, 0.85, 0.90, 0.95):
     scores = engine.calculate(alpha=alpha)
 ```
 
-**Important:** `PageRankEngine` represents a snapshot of the graph at construction time. Changes to the original graph are not reflected in an existing engine. Create a new engine after modifying the graph.
+**Important:** `PageRankEngine` represents a snapshot of the graph at construction time.
+Changes to the original graph are not reflected in an existing engine. Create a new engine after modifying the graph.
 
 ### Features
 

@@ -124,3 +124,16 @@ def test_prim_mixed_node_types():
 
     assert total_weight == 5
     assert len(edges) == 2
+
+
+def test_prim_default_weight():
+    graph = GraphToolkit(directed=False)
+
+    graph.add_edge("A", "B")
+    graph.add_edge("B", "C")
+    graph.add_edge("A", "C", weight=5)
+
+    edges, total_weight = prim(graph)
+
+    assert total_weight == 2
+    assert len(edges) == 2

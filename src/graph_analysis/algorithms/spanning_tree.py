@@ -1,18 +1,41 @@
 
-from graph_analysis.data_structures import UnionFind
 import heapq
 from itertools import count
+
 from graph_analysis._validation import _validate_edge_weights
+from graph_analysis.data_structures import UnionFind
+
 
 def kruskal(graph):
     """
     Calculate a minimum spanning tree or forest using Kruskal's algorithm.
 
-    The graph must be undirected.
+    The graph must be undirected. Negative edge weights are allowed.
 
-    Returns:
-        selected_edges: List of (source, target, weight) tuples.
-        total_weight: Sum of selected edge weights.
+    For disconnected graphs, the algorithm returns a minimum spanning
+    forest.
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Undirected graph whose edge weights should be considered.
+        Missing weight attributes default to 1.0.
+
+    Returns
+    -------
+    selected_edges : list[tuple]
+        Selected edges as (source, target, weight) tuples.
+    total_weight : int or float
+        Sum of the selected edge weights.
+
+    Raises
+    ------
+    ValueError
+        If the graph is directed or contains invalid edge weights.
+
+    Notes
+    -----
+    Time complexity: O(E log E), where E is the number of edges.
     """
 
     if graph.is_directed():
@@ -60,17 +83,38 @@ def kruskal(graph):
 
     return selected_edges, total_weight
 
+
 def prim(graph):
     """
     Calculate a minimum spanning tree or forest using Prim's algorithm.
 
-    The graph must be undirected.
+    The graph must be undirected. Negative edge weights are allowed.
 
-    Returns:
-        selected_edges: List of (source, target, weight) tuples.
-        total_weight: Sum of selected edge weights.
+    For disconnected graphs, the algorithm returns a minimum spanning
+    forest.
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Undirected graph whose edge weights should be considered.
+        Missing weight attributes default to 1.0.
+
+    Returns
+    -------
+    selected_edges : list[tuple]
+        Selected edges as (source, target, weight) tuples.
+    total_weight : int or float
+        Sum of the selected edge weights.
+
+    Raises
+    ------
+    ValueError
+        If the graph is directed or contains invalid edge weights.
+
+    Notes
+    -----
+    Time complexity: O((V + E) log V), using a binary heap.
     """
-
     if graph.is_directed():
         raise ValueError("Prim requires an undirected graph")
 
