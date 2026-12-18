@@ -3,13 +3,45 @@ def degree_centrality(graph, mode="total"):
     """
     Calculate normalised degree centrality.
 
-    Args:
-        graph: GraphToolkit instance.
-        mode: "total", "in" or "out".
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Graph for which degree centrality is calculated.
+    mode : str, optional
+        Degree type:
+        - "total": Total degree (default).
+        - "in": In-degree, only for directed graphs.
+        - "out": Out-degree, only for directed graphs.
 
-    Returns:
-        dict: Node -> degree centrality.
+    Returns
+    -------
+    dict
+        Mapping of nodes to their normalised degree centrality.
+
+    Raises
+    ------
+    TypeError
+        If mode is not a string.
+    ValueError
+        If mode is invalid, or in-degree/out-degree is requested
+        for an undirected graph.
+
+    Notes
+    -----
+    Centrality is normalised by n - 1, where n is the number
+    of nodes. For directed graphs, total degree centrality can
+    exceed 1.0.
+
+    Edge weights are ignored. Self-loops contribute two to the
+    degree of an undirected node.
+
+    Time complexity: O(V + E).
+    Space complexity: O(V).
     """
+
+    if not isinstance(mode, str):
+        raise TypeError("mode must be a string")
+
     if mode not in {"total", "in", "out"}:
         raise ValueError("mode must be 'total', 'in' or 'out'")
 

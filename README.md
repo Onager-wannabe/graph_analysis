@@ -316,6 +316,81 @@ The individual algorithm modules contain the corresponding implementations and i
 
 ---
 
+## Degree Centrality
+
+The library provides degree centrality for directed and undirected graphs through the `degree_centrality()` function.
+
+For directed graphs, three modes are supported:
+
+- `total` — total degree (in-degree + out-degree).
+- `in` — in-degree.
+- `out` — out-degree.
+
+For undirected graphs, only `total` is supported.
+
+### Usage
+
+```python
+from graph_analysis import GraphToolkit
+from graph_analysis.algorithms import degree_centrality
+
+graph = GraphToolkit(directed=True)
+
+graph.add_edge("A", "B")
+graph.add_edge("A", "C")
+graph.add_edge("B", "A")
+graph.add_edge("C", "A")
+
+total = degree_centrality(graph)
+in_degree = degree_centrality(graph, mode="in")
+out_degree = degree_centrality(graph, mode="out")
+
+print("Total:", total)
+print("In-degree:", in_degree)
+print("Out-degree:", out_degree)
+```
+
+Possible output:
+
+```text
+Total: {'A': 2.0, 'B': 1.0, 'C': 1.0}
+In-degree: {'A': 1.0, 'B': 0.5, 'C': 0.5}
+Out-degree: {'A': 1.0, 'B': 0.5, 'C': 0.5}
+```
+
+### Normalisation
+
+Degree centrality is normalised by the maximum possible degree, \(n - 1\), where \(n\) is the number of nodes.
+
+For undirected graphs:
+
+\[
+C_D(v) = \frac{\deg(v)}{n-1}
+\]
+
+For directed graphs, total degree centrality is:
+
+\[
+C_D(v) = \frac{\deg_{in}(v)+\deg_{out}(v)}{n-1}
+\]
+
+Consequently, total degree centrality in directed graphs can exceed 1.0.
+
+### Behaviour and validation
+
+- Edge weights are ignored.
+- Self-loops contribute two to the degree of a node.
+- Isolated nodes have centrality 0.0.
+- Empty graphs return an empty dictionary.
+- Single-node graphs return centrality 1.0.
+- In-degree and out-degree modes require directed graphs.
+- Invalid mode types raise `TypeError`.
+- Invalid mode values raise `ValueError`.
+
+### Complexity
+
+The algorithm runs in \(O(V + E)\) time and requires \(O(V)\) auxiliary space, where \(V\) is the number of nodes and \(E\) is the number of edges.
+
 ## Minimum Spanning Trees
 
 The library provides two minimum spanning tree algorithms:

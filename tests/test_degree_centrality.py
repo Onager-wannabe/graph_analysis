@@ -1,5 +1,6 @@
 
 import pytest
+import networkx as nx
 
 from graph_analysis import GraphToolkit
 from graph_analysis.algorithms import degree_centrality
@@ -115,3 +116,86 @@ def test_in_degree_on_undirected_graph():
 
     with pytest.raises(ValueError):
         degree_centrality(graph, mode="in")
+
+
+@pytest.mark.parametrize(
+    "mode",
+    [None, 1, True, [], {}],
+)
+def test_invalid_mode_type(mode):
+    graph = GraphToolkit(directed=True)
+
+    with pytest.raises(TypeError, match="mode must be a string"):
+        degree_centrality(graph, mode=mode)
+
+
+def test_invalid_mode_value():
+    graph = GraphToolkit(directed=True)
+
+    with pytest.raises(ValueError, match="mode must be"):
+        degree_centrality(graph, mode="invalid")
+
+
+def test_self_loop_directed():
+    graph = GraphToolkit(directed=True)
+    graph.add_node("A")
+    graph.add_node("B")
+    graph.add_edge("A", "A")
+
+    result = degree_centrality(graph)
+
+    assert result["A"] == pytest.approx(2.0)
+    assert result["B"] == 0.0
+
+
+def test_edge_weights_are_ignored():
+    graph = GraphToolkit(directed=False)
+
+    graph.add_edge("A", "B", weight=100)
+    graph.add_edge("A", "C", weight=0.01)
+
+    result = degree_centrality(graph)
+
+    assert result["A"] == pytest.approx(1.0)
+    assert result["B"] == pytest.approx(0.5)
+    assert result["C"] == pytest.approx(0.5)
+
+
+def test_undirected_parity_with_networkx():
+
+    graph = GraphToolkit(directed=False)
+
+    graph.add_edge("A", "B")
+    graph.add_edge("A", "C")
+    graph.add_edge("B", "C")
+    graph.add_edge("C", "D")
+    graph.add_node("E")
+
+    expected = nx.degree_centrality(graph.graph)
+    result = degree_centrality(graph)
+
+    assert result == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "mode, expected_function",
+    [
+        ("total", nx.degree_centrality),
+        ("in", nx.in_degree_centrality),
+        ("out", nx.out_degree_centrality),
+    ],
+)
+def test_directed_parity_with_networkx(mode, expected_function):
+
+    graph = GraphToolkit(directed=True)
+
+    graph.add_edge("A", "B")
+    graph.add_edge("A", "C")
+    graph.add_edge("B", "C")
+    graph.add_edge("C", "A")
+    graph.add_node("D")
+
+    expected = expected_function(graph.graph)
+    result = degree_centrality(graph, mode=mode)
+
+    assert result == pytest.approx(expected)
