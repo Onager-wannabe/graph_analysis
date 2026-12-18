@@ -3,10 +3,39 @@ def articulation_points_and_bridges(graph):
     """
     Find articulation points and bridges in an undirected graph.
 
-    Returns:
-        tuple[set, list]:
-            - Set of articulation points.
-            - List of bridges as (parent, child) tuples.
+    Uses an iterative depth-first search with discovery times
+    and low-link values to identify articulation points and bridges.
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Undirected graph to analyse.
+
+    Returns
+    -------
+    tuple[set, list]
+        A tuple containing:
+        - A set of articulation points.
+        - A list of bridges represented as (parent, child) tuples.
+
+    Raises
+    ------
+    ValueError
+        If the graph is directed.
+
+    Notes
+    -----
+    An empty graph returns (set(), []).
+    Isolated nodes are supported.
+    Disconnected graphs are supported.
+
+    The DFS uses an explicit stack instead of recursion,
+    avoiding Python's recursion-depth limit.
+
+    Time complexity: O(V + E).
+    Space complexity: O(V).
+
+    Here, V is the number of vertices and E is the number of edges.
     """
     if graph.is_directed():
         raise ValueError(

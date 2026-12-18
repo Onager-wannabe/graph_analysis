@@ -495,6 +495,74 @@ Kosaraju requires \(O(V + E)\) auxiliary space because it stores the transposed 
 
 Tarjan requires \(O(V)\) auxiliary space for its indices, low-link values and stacks, in addition to the graph's existing storage.
 
+## Articulation Points and Bridges
+
+The library provides an algorithm for finding articulation points and bridges in undirected graphs:
+
+- `articulation_points_and_bridges()` — uses an iterative depth-first search with discovery times and low-link values to identify both articulation points and bridges in a single traversal.
+
+An **articulation point** is a vertex whose removal increases the number of connected components.
+
+A **bridge** is an edge whose removal increases the number of connected components.
+
+### Usage
+
+```python
+from graph_analysis.graph_toolkit import GraphToolkit
+from graph_analysis.algorithms import articulation_points_and_bridges
+
+graph = GraphToolkit(directed=False)
+
+graph.add_edge("A", "B")
+graph.add_edge("B", "C")
+graph.add_edge("C", "A")
+graph.add_edge("C", "D")
+graph.add_edge("D", "E")
+
+points, bridges = articulation_points_and_bridges(graph)
+
+print("Articulation points:", points)
+print("Bridges:", bridges)
+```
+
+The function returns a tuple containing:
+
+- A set of articulation points.
+- A list of bridges represented as `(parent, child)` tuples.
+
+The orientation of a bridge tuple follows the DFS traversal and does not imply a directed edge.
+
+### Algorithm
+
+The implementation uses an iterative depth-first search (DFS) with:
+
+- Discovery times to record when vertices are first visited.
+- Low-link values to track the earliest reachable discovery time.
+- Parent relationships to distinguish tree edges from back edges.
+- Child counts to handle DFS root vertices correctly.
+
+For a non-root vertex, its parent is an articulation point if a child has a low-link value greater than or equal to the parent's discovery time.
+
+An edge from a parent to a DFS child is a bridge if the child's low-link value is strictly greater than the parent's discovery time.
+
+A DFS root is an articulation point if it has more than one DFS child.
+
+The algorithm identifies articulation points and bridges in the same traversal.
+
+### Behaviour and validation
+
+- The algorithm requires an undirected graph.
+- Directed graphs raise `ValueError`.
+- Empty graphs return `(set(), [])`.
+- Isolated vertices are supported.
+- Disconnected graphs are supported.
+- The graph may contain vertices of different hashable types.
+- The implementation uses an explicit stack instead of recursion, avoiding Python's recursion-depth limit.
+
+### Complexity
+
+The algorithm runs in \(O(V + E)\) time and requires \(O(V)\) auxiliary space, where \(V\) is the number of vertices and \(E\) is the number of edges.
+
 ## PageRank
 
 The library provides three PageRank implementations with different performance characteristics and use cases.
