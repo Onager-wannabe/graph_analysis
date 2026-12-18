@@ -59,6 +59,11 @@ def eigenvector_centrality_csr(
     nodes = graph.nodes()
     n = len(nodes)
 
+    validated_edges = _validate_eigenvector_weights(
+        graph,
+        weight=weight,
+    )
+
     if n == 0:
         result = {}
         return (result, 0) if return_info else result
@@ -72,11 +77,6 @@ def eigenvector_centrality_csr(
     rows = []
     cols = []
     values = []
-
-    validated_edges = _validate_eigenvector_weights(
-        graph,
-        weight=weight,
-    )
 
     for u, v, edge_weight in validated_edges:
         i = index[u]

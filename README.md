@@ -161,8 +161,20 @@ Both implementations support:
 - Directed and undirected graphs.
 - Weighted and unweighted edges.
 - Missing weight attributes, which default to 1.0.
-- Non-negative finite edge weights.
+- `weight=None` to treat all edges as equally weighted.
+- Non-negative finite numerical edge weights.
 - Configurable convergence tolerance and maximum iterations.
+- Optional iteration information through `return_info=True`.
+
+The `weight` parameter must be a string or `None`.
+Invalid edge weights, including negative, non-finite and non-numerical
+values, raise `ValueError`.
+
+If the algorithm does not converge within `max_iter` iterations,
+a `ValueError` is raised.
+
+When `return_info=True`, the function returns a tuple containing
+the centrality dictionary and the number of iterations performed.
 
 Example with custom parameters:
 
@@ -173,6 +185,13 @@ centrality = eigenvector_centrality_csr(
     max_iter=20000,
     tol=1e-8,
 )
+
+centrality, iterations = eigenvector_centrality_csr(
+    graph,
+    return_info=True,
+)
+
+print(f"Converged in {iterations} iterations")
 ```
 
 ### Performance

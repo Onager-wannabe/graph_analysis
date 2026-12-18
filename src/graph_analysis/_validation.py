@@ -133,6 +133,9 @@ def _validate_eigenvector_weights(graph, weight="weight"):
         Tuples of (source, target, weight), with weights as floats.
     """
 
+    if weight is not None and not isinstance(weight, str):
+        raise ValueError("weight must be a string or None")
+
     validated = []
 
     for source, target, attributes in graph.edges():

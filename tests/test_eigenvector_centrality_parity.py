@@ -150,3 +150,28 @@ def test_invalid_weights_are_rejected_consistently(
 
     with pytest.raises(ValueError):
         algorithm(graph)
+
+
+@pytest.mark.parametrize(
+    "weight",
+    [
+        123,
+        True,
+        [],
+        {},
+        1.5,
+    ],
+)
+@pytest.mark.parametrize(
+    "algorithm",
+    [
+        eigenvector_centrality,
+        eigenvector_centrality_csr,
+    ],
+)
+def test_invalid_weight_parameter(algorithm, weight):
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+
+    with pytest.raises(ValueError, match="weight"):
+        algorithm(graph, weight=weight)

@@ -15,14 +15,13 @@ def _eigenvector_centrality(
 ):
     """Internal implementation returning centrality and iteration count."""
 
-    tol = _validate_eigenvector_parameters(
-        max_iter=max_iter,
-        tol=tol,
-        return_info=False,
-    )
-
     nodes = graph.nodes()
     n = len(nodes)
+
+    validated_edges = _validate_eigenvector_weights(
+        graph,
+        weight=weight,
+    )
 
     if n == 0:
         return {}, 0
@@ -32,11 +31,6 @@ def _eigenvector_centrality(
 
     index = {node: i for i, node in enumerate(nodes)}
     incoming = [[] for _ in range(n)]
-
-    validated_edges = _validate_eigenvector_weights(
-        graph,
-        weight=weight,
-    )
 
     for u, v, edge_weight in validated_edges:
         i = index[u]
