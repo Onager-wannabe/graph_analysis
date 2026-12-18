@@ -563,6 +563,75 @@ The algorithm identifies articulation points and bridges in the same traversal.
 
 The algorithm runs in \(O(V + E)\) time and requires \(O(V)\) auxiliary space, where \(V\) is the number of vertices and \(E\) is the number of edges.
 
+## Cycle Detection
+
+The library provides two functions for detecting cycles in directed and undirected graphs:
+
+- `has_cycle()` — returns whether the graph contains at least one cycle.
+- `find_cycle()` — returns one cycle as a list of nodes, or `None` if no cycle exists.
+
+Both functions use an iterative depth-first search (DFS).
+
+### Usage
+
+```python
+from graph_analysis.graph_toolkit import GraphToolkit
+from graph_analysis.algorithms.cycle_detection import (
+    has_cycle,
+    find_cycle,
+)
+
+graph = GraphToolkit(directed=True)
+
+graph.add_edge("A", "B")
+graph.add_edge("B", "C")
+graph.add_edge("C", "A")
+
+print("Contains cycle:", has_cycle(graph))
+print("Cycle:", find_cycle(graph))
+```
+
+A possible result is:
+
+```text
+Contains cycle: True
+Cycle: ['A', 'B', 'C', 'A']
+```
+
+The exact cycle and traversal order are not guaranteed.
+
+### Algorithm
+
+The implementation uses iterative DFS with three vertex states:
+
+| State | Meaning |
+|---|---|
+| WHITE | Not visited |
+| GRAY | Currently being explored |
+| BLACK | Fully processed |
+
+For directed graphs, an edge to a GRAY vertex indicates a cycle.
+
+For undirected graphs, the edge leading back to the parent vertex is ignored to avoid reporting ordinary DFS tree edges as cycles.
+
+When a cycle is found, the implementation reconstructs the corresponding vertex sequence using parent relationships.
+
+The implementation uses an explicit stack instead of recursion, avoiding Python's recursion-depth limit.
+
+### Behaviour and validation
+
+- Both directed and undirected graphs are supported.
+- Self-loops are considered cycles.
+- Disconnected graphs are supported.
+- Empty graphs return `False` from `has_cycle()` and `None` from `find_cycle()`.
+- A graph without cycles returns `False` or `None`, respectively.
+- `find_cycle()` returns at most one cycle; it does not enumerate all cycles.
+- The returned cycle is represented as a list whose first and last nodes are equal.
+
+### Complexity
+
+Both functions run in \(O(V + E)\) time and require \(O(V)\) auxiliary space, where \(V\) is the number of vertices and \(E\) is the number of edges.
+
 ## PageRank
 
 The library provides three PageRank implementations with different performance characteristics and use cases.

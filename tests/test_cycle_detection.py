@@ -174,3 +174,25 @@ def test_directed_cycle_with_incoming_path():
 
     assert "A" not in cycle
     assert "B" not in cycle
+
+
+def test_mixed_node_types():
+    graph = make_graph([
+        (1, "A"),
+        ("A", (2, 3)),
+        ((2, 3), 1),
+    ])
+
+    assert has_cycle(graph) is True
+    validate_cycle(graph, find_cycle(graph))
+
+
+def test_disconnected_acyclic_graph():
+    graph = make_graph([
+        ("A", "B"),
+        ("C", "D"),
+        ("D", "E"),
+    ])
+
+    assert has_cycle(graph) is False
+    assert find_cycle(graph) is None
