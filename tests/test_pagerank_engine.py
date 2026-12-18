@@ -3,8 +3,8 @@ import networkx as nx
 import pytest
 
 from graph_analysis import GraphToolkit
-#from graph_analysis.algorithms.pagerank_engine import PageRankEngine
 from graph_analysis.algorithms import PageRankEngine
+
 
 def make_graph(directed=False, edges=(), nodes=()):
     graph = GraphToolkit(directed=directed)
@@ -170,6 +170,7 @@ def test_non_convergence():
             tol=1e-12,
         )
 
+
 def test_return_info():
     graph = make_graph(
         directed=True,
@@ -184,3 +185,22 @@ def test_return_info():
     assert info["converged"] is True
     assert info["iterations"] > 0
     assert info["error"] >= 0
+
+
+def test_engine_uses_graph_snapshot():
+    graph = make_graph(
+        directed=True,
+        nodes=[0, 1, 2],
+        edges=[(0, 1), (1, 2)],
+    )
+    engine = PageRankEngine(graph)
+
+    before = engine.calculate()
+
+    graph.add_edge(2, 0)
+    graph.add_node(3)
+
+    after = engine.calculate()
+
+    assert after == before
+    assert set(after) == {0, 1, 2}

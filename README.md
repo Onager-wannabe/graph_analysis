@@ -901,7 +901,7 @@ The library provides three PageRank implementations with different performance c
 | Implementation | Description | Recommended use |
 |---|---|---|
 | `pagerank()` | Pure Python power iteration | Reference implementation and single calculations |
-| `pagerank_csr()` | NumPy/SciPy sparse matrix implementation | Efficient calculations on larger graphs |
+| `pagerank_csr()` | NumPy/SciPy implementation using a CSC transition matrix | Sparse matrix calculations |
 | `PageRankEngine` | Reusable CSR transition matrix | Repeated calculations on an unchanged graph |
 
 ### Basic usage
@@ -948,12 +948,19 @@ Changes to the original graph are not reflected in an existing engine. Create a 
 ### Features
 
 - Directed and undirected graphs
-- Dangling-node handling
-- Uniform teleportation
+- Unweighted connectivity; edge weights are ignored
+- Uniform initial rank and teleportation
+- Uniform redistribution of dangling-node rank
 - Configurable damping factor (`alpha`)
-- Configurable convergence tolerance
-- Optional convergence information
-- Negative edge weights are not used; PageRank operates on unweighted connectivity in these implementations.
+- Configurable convergence tolerance (`tol`)
+- Convergence based on the L1 norm
+- Optional convergence information using `return_info=True`
+
+All implementations return a dictionary mapping nodes to PageRank scores.
+With `return_info=True`, they return a tuple containing the scores and
+convergence information (`iterations`, `error` and `converged`).
+
+For non-empty graphs, the PageRank scores sum to 1.
 
 ### Performance
 
@@ -966,7 +973,8 @@ For repeated calculations on a graph with 1,000 nodes and approximately 200,000 
 | Normal PageRank | 216.008 ms |
 | Reusable PageRankEngine | 3.399 ms |
 
-This corresponds to a **63.56× speedup** when the engine has already been constructed.
+This corresponds to a **63.56× speedup** for the five calculations,
+excluding the one-time engine construction cost.
 
 Including engine construction:
 

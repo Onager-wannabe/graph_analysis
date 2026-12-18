@@ -11,18 +11,66 @@ def pagerank(
     """
     Calculate PageRank using the power iteration method.
 
-    Args:
-        graph: GraphToolkit instance.
-        alpha: Damping factor.
-        max_iter: Maximum number of iterations.
-        tol: Convergence tolerance.
-        return_info: Return convergence information if True.
+    The implementation supports directed and undirected,
+    unweighted graphs. Edge weights are ignored.
 
-    Returns:
-        dict: Node -> PageRank value.
+    Dangling nodes redistribute their PageRank uniformly
+    across all nodes. The initial rank and teleportation
+    distribution are also uniform.
 
-        If return_info=True:
-            (scores, information)
+    Convergence is determined using the L1 norm of the
+    difference between consecutive PageRank vectors.
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Graph on which to calculate PageRank.
+    alpha : float, default=0.85
+        Damping factor. Must satisfy 0 <= alpha < 1.
+    max_iter : int, default=100
+        Maximum number of power iterations.
+    tol : float, default=1e-6
+        Convergence tolerance. The algorithm converges when
+        the L1 error is less than ``n * tol``, where ``n`` is
+        the number of nodes.
+    return_info : bool, default=False
+        If True, also return convergence information.
+
+    Returns
+    -------
+    dict
+        Mapping from node to PageRank score.
+
+        If ``return_info=True``, returns a tuple containing
+        the score dictionary and an information dictionary
+        with ``iterations``, ``error`` and ``converged``.
+
+    Raises
+    ------
+    TypeError
+        If a parameter has an invalid type.
+    ValueError
+        If a parameter has an invalid value.
+    RuntimeError
+        If the algorithm does not converge within
+        ``max_iter`` iterations.
+
+    Notes
+    -----
+    This implementation uses unweighted connectivity.
+    Edge attributes, including edge weights, do not affect
+    the PageRank scores.
+
+    The PageRank scores sum to 1 for non-empty graphs.
+
+    Examples
+    --------
+    >>> from graph_analysis import GraphToolkit
+    >>> from graph_analysis.algorithms import pagerank
+    >>> graph = GraphToolkit(directed=True)
+    >>> graph.add_edge("A", "B")
+    >>> graph.add_edge("B", "A")
+    >>> scores = pagerank(graph)
     """
     _validate_pagerank_parameters(
         alpha,

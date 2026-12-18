@@ -11,9 +11,59 @@ def pagerank_csr(
     return_info=False,
 ):
     """
-    Calculate PageRank using a SciPy CSR transition matrix.
+    Calculate PageRank using a SciPy sparse transition matrix.
 
-    Supports directed and undirected, unweighted graphs.
+    The implementation supports directed and undirected,
+    unweighted graphs. Edge weights are ignored.
+
+    The transition matrix is constructed in CSC format.
+    Dangling nodes redistribute their PageRank uniformly
+    across all nodes.
+
+    Convergence is determined using the L1 norm of the
+    difference between consecutive PageRank vectors.
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Graph on which to calculate PageRank.
+    alpha : float, default=0.85
+        Damping factor. Must satisfy 0 <= alpha < 1.
+    max_iter : int, default=100
+        Maximum number of power iterations.
+    tol : float, default=1e-6
+        Convergence tolerance. The algorithm converges when
+        the L1 error is less than ``n * tol``, where ``n`` is
+        the number of nodes.
+    return_info : bool, default=False
+        If True, also return convergence information.
+
+    Returns
+    -------
+    dict
+        Mapping from node to PageRank score.
+
+        If ``return_info=True``, returns a tuple containing
+        the score dictionary and an information dictionary
+        with ``iterations``, ``error`` and ``converged``.
+
+    Raises
+    ------
+    TypeError
+        If a parameter has an invalid type.
+    ValueError
+        If a parameter has an invalid value.
+    RuntimeError
+        If the algorithm does not converge within
+        ``max_iter`` iterations.
+
+    Notes
+    -----
+    This implementation uses unweighted connectivity.
+    Edge attributes, including edge weights, do not affect
+    the PageRank scores.
+
+    The PageRank scores sum to 1 for non-empty graphs.
     """
 
     _validate_pagerank_parameters(
@@ -39,7 +89,6 @@ def pagerank_csr(
         node: index
         for index, node in enumerate(nodes)
     }
-
 
     source_adjacency = (
         graph.graph.succ
@@ -95,7 +144,6 @@ def pagerank_csr(
     teleport = (1.0 - alpha) / n
 
     for iteration in range(1, max_iter + 1):
-
         dangling_sum = (
             rank[dangling_indices].sum()
             if dangling_indices.size
