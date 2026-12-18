@@ -1,4 +1,3 @@
-
 from collections import deque
 
 
@@ -6,16 +5,75 @@ def betweenness_centrality(graph, normalized=True):
     """
     Calculate betweenness centrality using Brandes' algorithm.
 
+    Betweenness centrality measures how often a node lies on
+    shortest paths between other pairs of nodes.
+
     Supports directed and undirected, unweighted graphs.
+    Shortest paths are calculated using breadth-first search.
 
-    Args:
-        graph: GraphToolkit instance.
-        normalized: If True, normalise values to the range
-            [0, 1] for simple graphs with at least three nodes.
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Graph whose node betweenness centrality should be calculated.
+    normalized : bool, default=True
+        If True, normalise centrality values using the standard
+        NetworkX convention.
 
-    Returns:
-        dict: Node -> betweenness centrality.
+        For undirected graphs, values are divided by
+        (n - 1)(n - 2) / 2.
+
+        For directed graphs, values are divided by
+        (n - 1)(n - 2).
+
+        If False, return unnormalised centrality values.
+
+    Returns
+    -------
+    dict
+        Dictionary mapping each node to its betweenness centrality.
+
+        Nodes with no contribution receive a value of 0.0.
+        Empty graphs return an empty dictionary.
+
+    Raises
+    ------
+    TypeError
+        If normalized is not a bool.
+
+    Notes
+    -----
+    The implementation uses Brandes' algorithm.
+
+    For each source node, breadth-first search determines shortest
+    path distances, counts the number of shortest paths, and records
+    predecessor relationships. Dependencies are then accumulated
+    in reverse traversal order.
+
+    The implementation supports disconnected graphs and graphs
+    containing isolated nodes.
+
+    Edge weights are ignored. All edges are treated as having
+    unit length.
+
+    The algorithm has time complexity O(V(V + E)), where V is the
+    number of nodes and E is the number of edges. Its auxiliary
+    space complexity is O(V + E).
+
+    For graphs with at most two nodes, all centrality values are
+    zero.
+
+    Examples
+    --------
+    >>> graph = GraphToolkit()
+    >>> graph.add_edge("A", "B")
+    >>> graph.add_edge("B", "C")
+    >>> result = betweenness_centrality(graph)
+    >>> result["B"]
+    1.0
     """
+    if not isinstance(normalized, bool):
+        raise TypeError("normalized must be a bool")
+
     nodes = graph.nodes()
     n = len(nodes)
 

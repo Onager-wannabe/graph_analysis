@@ -482,6 +482,100 @@ For a graph with \(V\) nodes and \(E\) edges:
 
 The implementation is tested against NetworkX for connected and disconnected graphs, directed graphs in both directions, and different parameter settings.
 
+## Betweenness Centrality
+
+Betweenness centrality measures how often a node lies on shortest paths between other pairs of nodes.
+
+A node with high betweenness centrality acts as an important intermediary in the network, connecting different parts of the graph.
+
+The implementation uses **Brandes' algorithm**, with breadth-first search (BFS) for unweighted graphs. Both directed and undirected graphs are supported.
+
+### Basic usage
+
+```python
+from graph_analysis import GraphToolkit
+from graph_analysis.algorithms import betweenness_centrality
+
+graph = GraphToolkit()
+
+graph.add_edge("A", "B")
+graph.add_edge("B", "C")
+graph.add_edge("C", "D")
+
+centrality = betweenness_centrality(graph)
+
+for node, score in centrality.items():
+    print(node, score)
+```
+
+### Parameters
+
+The function supports one optional parameter:
+
+| Parameter | Default | Description |
+|---|---|---|
+| `normalized` | `True` | Whether to normalise centrality values. |
+
+When `normalized=True`, values are normalised according to the standard NetworkX convention:
+
+- Undirected graphs: divide by \((n-1)(n-2)/2\).
+- Directed graphs: divide by \((n-1)(n-2)\).
+
+When `normalized=False`, raw betweenness centrality values are returned.
+
+### Mathematical definition
+
+Betweenness centrality of a node \(v\) is defined as
+
+\[
+C_B(v) =
+\sum_{s \ne v \ne t}
+\frac{\sigma_{st}(v)}{\sigma_{st}}
+\]
+
+where:
+
+- \(\sigma_{st}\) is the total number of shortest paths from node \(s\) to node \(t\).
+- \(\sigma_{st}(v)\) is the number of those shortest paths that pass through node \(v\).
+
+The normalised values are obtained by dividing the raw scores by the maximum possible number of node pairs, excluding the node itself.
+
+### Algorithm
+
+The implementation uses Brandes' algorithm:
+
+1. Perform BFS from each source node.
+2. Calculate shortest-path distances.
+3. Count the number of shortest paths to each node.
+4. Record predecessor relationships.
+5. Accumulate dependencies in reverse BFS order.
+6. Apply the appropriate normalisation.
+
+For undirected graphs, each pair of nodes is encountered in both directions. The accumulated values are therefore divided by two before normalisation.
+
+### Behaviour and limitations
+
+- Supports directed and undirected graphs.
+- Handles disconnected graphs and isolated nodes.
+- Returns an empty dictionary for an empty graph.
+- Graphs with at most two nodes have zero betweenness centrality.
+- Edge weights are ignored; all edges are treated as having unit length.
+- Invalid `normalized` parameter types raise `TypeError`.
+- Results are compatible with NetworkX's standard betweenness centrality convention.
+
+### Complexity
+
+For a graph with \(V\) nodes and \(E\) edges:
+
+- Adjacency-list construction: \(O(V+E)\).
+- BFS and dependency accumulation per source: \(O(V+E)\).
+- Total time complexity: \(O(V(V+E))\).
+- Auxiliary space complexity: \(O(V+E)\).
+
+### Tests
+
+The implementation is tested against NetworkX for directed and undirected graphs, disconnected graphs, multiple shortest paths, normalised and unnormalised values, and invalid parameter types.
+
 ## Minimum Spanning Trees
 
 The library provides two minimum spanning tree algorithms:

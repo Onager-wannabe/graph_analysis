@@ -168,3 +168,21 @@ def test_mixed_node_types():
     expected = nx.betweenness_centrality(graph.graph)
 
     assert result == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "normalized",
+    [None, 0, 1, "true", "false", [], {}],
+)
+def test_invalid_normalized_type(normalized):
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+
+    with pytest.raises(
+        TypeError,
+        match="normalized must be a bool",
+    ):
+        betweenness_centrality(
+            graph,
+            normalized=normalized,
+        )
