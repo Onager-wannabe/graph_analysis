@@ -150,3 +150,57 @@ def test_mixed_node_types():
     expected = nx.closeness_centrality(graph.graph)
 
     assert result == pytest.approx(expected)
+
+
+def test_invalid_wf_improved_type():
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+
+    for value in [None, 0, 1, "true", [], {}]:
+        with pytest.raises(TypeError, match="wf_improved must be a bool"):
+            closeness_centrality(graph, wf_improved=value)
+
+
+def test_invalid_direction_type():
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+
+    for value in [None, 1, True, [], {}]:
+        with pytest.raises(TypeError, match="direction must be a string"):
+            closeness_centrality(graph, direction=value)
+
+
+def test_invalid_direction_value():
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+
+    with pytest.raises(
+        ValueError,
+        match="direction must be 'in' or 'out'",
+    ):
+        closeness_centrality(graph, direction="both")
+
+
+def test_directed_disconnected_graph_in_and_out():
+    graph = GraphToolkit(directed=True)
+
+    graph.add_edge("A", "B")
+    graph.add_edge("C", "B")
+    graph.add_edge("D", "E")
+    graph.add_node("F")
+
+    for direction, nx_graph in [
+        ("in", graph.graph),
+        ("out", graph.graph.reverse(copy=False)),
+    ]:
+        result = closeness_centrality(
+            graph,
+            direction=direction,
+        )
+
+        expected = nx.closeness_centrality(
+            nx_graph,
+            wf_improved=True,
+        )
+
+        assert result == pytest.approx(expected)

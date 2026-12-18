@@ -391,6 +391,97 @@ Consequently, total degree centrality in directed graphs can exceed 1.0.
 
 The algorithm runs in \(O(V + E)\) time and requires \(O(V)\) auxiliary space, where \(V\) is the number of nodes and \(E\) is the number of edges.
 
+## Closeness Centrality
+
+Closeness centrality measures how close a node is to all other reachable
+nodes in a graph. A node with a high score has relatively short shortest
+paths to the other nodes.
+
+The implementation uses breadth-first search (BFS) to calculate shortest
+path distances. Edge weights are ignored.
+
+### Basic usage
+
+```python
+from graph_analysis import GraphToolkit
+from graph_analysis.algorithms import closeness_centrality
+
+graph = GraphToolkit()
+
+graph.add_edge("A", "B")
+graph.add_edge("B", "C")
+graph.add_edge("C", "D")
+
+centrality = closeness_centrality(graph)
+
+for node, score in centrality.items():
+    print(node, score)
+```
+
+### Parameters
+
+The function supports two optional parameters:
+
+| Parameter | Default | Description |
+|---|---|---|
+| `wf_improved` | `True` | Apply the Wasserman–Faust correction for disconnected graphs. |
+| `direction` | `"in"` | Direction used when calculating distances in directed graphs. |
+
+For directed graphs:
+
+- `direction="in"` calculates distances towards each node, following incoming edges. This is the default and matches NetworkX's convention.
+- `direction="out"` calculates distances from each node, following outgoing edges.
+
+For undirected graphs, `direction` has no effect.
+
+### Mathematical definition
+
+For a node \(u\), classical closeness centrality is defined as
+
+\[
+C(u) = \frac{r(u)}{\sum_{v \in R(u)} d(u,v)}
+\]
+
+where:
+
+- \(R(u)\) is the set of nodes reachable from \(u\), excluding \(u\).
+- \(r(u)\) is the number of reachable nodes.
+- \(d(u,v)\) is the shortest-path distance from \(u\) to \(v\).
+
+When `wf_improved=True`, the Wasserman–Faust correction is applied:
+
+\[
+C_{WF}(u) = C(u)\frac{r(u)}{n-1}
+\]
+
+where \(n\) is the total number of nodes in the graph.
+
+The correction reduces centrality scores for nodes that can reach only a small fraction of the graph.
+
+### Behaviour and limitations
+
+- Supports directed and undirected graphs.
+- Handles disconnected graphs and isolated nodes.
+- Returns an empty dictionary for an empty graph.
+- Single-node graphs have centrality zero.
+- Isolated nodes have centrality zero.
+- Edge weights are ignored; all edges are treated as having unit length.
+- Invalid parameter types raise `TypeError`.
+- Invalid direction values raise `ValueError`.
+
+### Complexity
+
+For a graph with \(V\) nodes and \(E\) edges:
+
+- Adjacency-list construction: \(O(V+E)\).
+- Each BFS traversal: \(O(V+E)\).
+- Total time complexity: \(O(V(V+E))\).
+- Space complexity: \(O(V+E)\).
+
+### Tests
+
+The implementation is tested against NetworkX for connected and disconnected graphs, directed graphs in both directions, and different parameter settings.
+
 ## Minimum Spanning Trees
 
 The library provides two minimum spanning tree algorithms:
