@@ -143,3 +143,20 @@ def test_edge_between_completed_components():
         frozenset({"A", "B"}),
         frozenset({"C", "D"}),
     }
+
+
+def test_large_strongly_connected_component():
+    size = 2000
+
+    edges = [
+        (i, i + 1)
+        for i in range(size - 1)
+    ]
+    edges.append((size - 1, 0))
+
+    graph = make_graph(edges)
+
+    result = tarjan(graph)
+
+    assert len(result) == 1
+    assert len(result[0]) == size

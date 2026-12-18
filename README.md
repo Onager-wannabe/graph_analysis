@@ -424,6 +424,77 @@ print("DFS:", dfs_order)
 
 Here, \(V\) is the number of vertices and \(E\) is the number of edges.
 
+## Strongly Connected Components
+
+The library provides two algorithms for finding strongly connected components (SCCs) in directed graphs:
+
+- `strongly_connected_components()` — implements Kosaraju's algorithm using two iterative depth-first searches.
+- `tarjan()` — implements Tarjan's algorithm using discovery indices, low-link values and an iterative depth-first search.
+
+A strongly connected component is a maximal set of vertices in which every vertex is reachable from every other vertex.
+
+### Usage
+
+```python
+from graph_analysis.graph_toolkit import GraphToolkit
+from graph_analysis.algorithms import (
+    strongly_connected_components,
+    tarjan,
+)
+
+graph = GraphToolkit(directed=True)
+
+graph.add_edge("A", "B")
+graph.add_edge("B", "A")
+graph.add_edge("B", "C")
+graph.add_edge("C", "D")
+graph.add_edge("D", "C")
+graph.add_edge("D", "E")
+
+kosaraju_components = strongly_connected_components(graph)
+tarjan_components = tarjan(graph)
+
+print("Kosaraju:", kosaraju_components)
+print("Tarjan:", tarjan_components)
+```
+
+Both algorithms return a list of sets, where each set represents one strongly connected component.
+
+The order of components is not guaranteed, and the two algorithms may return components in different orders.
+
+### Algorithm comparison
+
+| Property | Kosaraju | Tarjan |
+|---|---|---|
+| DFS passes | Two | One |
+| Transposed graph | Required | Not required |
+| Discovery indices | No | Yes |
+| Low-link values | No | Yes |
+| Iterative implementation | Yes | Yes |
+| Time complexity | \(O(V + E)\) | \(O(V + E)\) |
+| Auxiliary space | \(O(V + E)\) | \(O(V)\) |
+
+Both implementations use explicit stacks instead of recursion, avoiding Python's recursion-depth limit.
+
+Kosaraju constructs a reverse adjacency representation of the graph. Tarjan operates directly on the original graph and uses low-link values to identify component roots.
+
+### Behaviour and validation
+
+- Both algorithms require a directed graph.
+- Undirected graphs raise `ValueError`.
+- Empty graphs return an empty list.
+- Isolated vertices are returned as individual components.
+- Self-loops are supported.
+- Disconnected directed graphs are supported.
+
+### Complexity
+
+Both algorithms run in \(O(V + E)\) time, where \(V\) is the number of vertices and \(E\) is the number of edges.
+
+Kosaraju requires \(O(V + E)\) auxiliary space because it stores the transposed adjacency representation.
+
+Tarjan requires \(O(V)\) auxiliary space for its indices, low-link values and stacks, in addition to the graph's existing storage.
+
 ## PageRank
 
 The library provides three PageRank implementations with different performance characteristics and use cases.

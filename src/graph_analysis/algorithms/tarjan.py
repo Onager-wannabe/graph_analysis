@@ -3,10 +3,38 @@ def tarjan(graph):
     """
     Find strongly connected components using Tarjan's algorithm.
 
-    Iterative implementation to avoid Python recursion limits.
+    Uses an iterative depth-first search with discovery indices
+    and low-link values to identify strongly connected components.
 
-    Returns:
-        list[set]: A list of strongly connected components.
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Directed graph to analyse.
+
+    Returns
+    -------
+    list[set]
+        A list of strongly connected components. Each component
+        is represented as a set of nodes.
+
+    Raises
+    ------
+    ValueError
+        If the graph is undirected.
+
+    Notes
+    -----
+    An empty graph returns an empty list.
+    Isolated nodes are returned as components containing one node.
+    The order of components is not guaranteed.
+
+    The implementation uses explicit stacks instead of recursion,
+    avoiding Python's recursion-depth limit.
+
+    Time complexity: O(V + E).
+    Space complexity: O(V + E).
+
+    Here, V is the number of vertices and E is the number of edges.
     """
     if not graph.is_directed():
         raise ValueError(

@@ -3,8 +3,39 @@ def strongly_connected_components(graph):
     """
     Find strongly connected components using Kosaraju's algorithm.
 
-    Returns:
-        list[set]: A list of strongly connected components.
+    The algorithm performs two iterative depth-first searches.
+    The first pass calculates DFS finishing order in the original
+    graph. The second pass traverses the transposed graph in reverse
+    finishing order to identify strongly connected components.
+
+    Parameters
+    ----------
+    graph : GraphToolkit
+        Directed graph to analyse.
+
+    Returns
+    -------
+    list[set]
+        A list of strongly connected components. Each component
+        is represented as a set of nodes.
+
+    Raises
+    ------
+    ValueError
+        If the graph is undirected.
+
+    Notes
+    -----
+    An empty graph returns an empty list.
+    Isolated nodes are returned as components containing one node.
+    The order of components is not guaranteed.
+
+    Both DFS passes use explicit stacks instead of recursion.
+
+    Time complexity: O(V + E).
+    Space complexity: O(V + E).
+
+    Here, V is the number of vertices and E is the number of edges.
     """
     if not graph.is_directed():
         raise ValueError(

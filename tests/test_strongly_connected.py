@@ -140,3 +140,20 @@ def test_large_graph_without_recursion():
 
     assert len(result) == 2001
     assert all(len(component) == 1 for component in result)
+
+
+def test_large_strongly_connected_component():
+    size = 2000
+
+    edges = [
+        (i, i + 1)
+        for i in range(size - 1)
+    ]
+    edges.append((size - 1, 0))
+
+    graph = make_graph(edges)
+
+    result = strongly_connected_components(graph)
+
+    assert len(result) == 1
+    assert len(result[0]) == size
