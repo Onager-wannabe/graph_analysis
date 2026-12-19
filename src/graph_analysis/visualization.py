@@ -35,9 +35,6 @@ def compute_layout(
     """
     nx_graph = graph.graph
 
-    if pos is not None:
-        return pos
-
     layouts = {
         "spring": lambda: nx.spring_layout(
             nx_graph,
@@ -57,6 +54,59 @@ def compute_layout(
             f"Unknown layout: {layout}. "
             f"Available layouts: {', '.join(layouts)}"
         )
+
+    if pos is not None:
+        if not hasattr(pos, "keys"):
+            raise TypeError("pos must be a mapping")
+
+        graph_nodes = set(nx_graph.nodes())
+        position_nodes = set(pos.keys())
+
+        missing = graph_nodes - position_nodes
+        extra = position_nodes - graph_nodes
+
+        if missing:
+            raise ValueError(
+                f"Positions missing for nodes: {missing}"
+            )
+
+        if extra:
+            raise ValueError(
+                f"Positions contain unknown nodes: {extra}"
+            )
+
+        for node, coordinates in pos.items():
+            try:
+                coordinates = tuple(coordinates)
+            except TypeError:
+                raise ValueError(
+                    f"Position for node {node!r} must contain "
+                    "exactly two coordinates"
+                ) from None
+
+            if len(coordinates) != 2:
+                raise ValueError(
+                    f"Position for node {node!r} must contain "
+                    "exactly two coordinates"
+                )
+
+            for coordinate in coordinates:
+                if (
+                    isinstance(coordinate, bool)
+                    or not isinstance(coordinate, Real)
+                ):
+                    raise TypeError(
+                        f"Coordinates for node {node!r} "
+                        "must be numeric"
+                    )
+
+                if not math.isfinite(coordinate):
+                    raise ValueError(
+                        f"Coordinates for node {node!r} "
+                        "must be finite"
+                    )
+
+        return pos
 
     return layouts[layout]()
 
@@ -241,7 +291,11 @@ def draw_graph(
     tuple
         (fig, ax, pos)
     """
+
     nx_graph = graph.graph
+
+    if highlight_path is not None:
+        highlight_path = list(highlight_path)
 
     positions = compute_layout(
         graph,
@@ -507,6 +561,8 @@ def draw_community_centrality(
     Returns:
         fig, ax, positions
     """
+    communities = list(communities)
+
     community_ids = community_node_colors(
         graph,
         communities,

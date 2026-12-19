@@ -620,3 +620,328 @@ def test_draw_community_centrality_invalid_partition():
             centrality,
             show=False,
         )
+
+
+def test_draw_community_centrality_accepts_generator():
+    from graph_analysis.visualization import (
+        draw_community_centrality,
+    )
+
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+    graph.add_edge("C", "D")
+
+    communities = (
+        community
+        for community in [
+            {"A", "B"},
+            {"C", "D"},
+        ]
+    )
+
+    centrality = {
+        "A": 0.8,
+        "B": 0.6,
+        "C": 0.4,
+        "D": 0.2,
+    }
+
+    fig, ax, positions = draw_community_centrality(
+        graph,
+        communities,
+        centrality,
+        show=False,
+    )
+
+    assert set(positions) == {"A", "B", "C", "D"}
+    assert len(ax.get_legend().get_texts()) == 2
+
+    plt.close(fig)
+
+
+def test_unknown_layout_rejected_when_positions_are_provided(graph):
+    positions = compute_layout(graph)
+
+    with pytest.raises(ValueError, match="Unknown layout"):
+        compute_layout(
+            graph,
+            layout="unknown",
+            pos=positions,
+        )
+
+
+def test_compute_layout_rejects_missing_node_position(graph):
+    positions = {
+        "A": (0.0, 0.0),
+        "B": (1.0, 1.0),
+    }
+
+    with pytest.raises(ValueError, match="missing"):
+        compute_layout(
+            graph,
+            pos=positions,
+        )
+
+
+def test_compute_layout_rejects_non_finite_coordinates(graph):
+    positions = {
+        "A": (0.0, 0.0),
+        "B": (1.0, float("nan")),
+        "C": (2.0, 2.0),
+    }
+
+    with pytest.raises(ValueError, match="finite"):
+        compute_layout(
+            graph,
+            pos=positions,
+        )
+
+
+def test_compute_layout_rejects_invalid_coordinate_dimension(graph):
+    positions = {
+        "A": (0.0, 0.0),
+        "B": (1.0,),
+        "C": (2.0, 2.0),
+    }
+
+    with pytest.raises(ValueError, match="exactly two"):
+        compute_layout(graph, pos=positions)
+
+
+def test_compute_layout_rejects_non_numeric_coordinates(graph):
+    positions = {
+        "A": (0.0, 0.0),
+        "B": (1.0, "invalid"),
+        "C": (2.0, 2.0),
+    }
+
+    with pytest.raises(TypeError, match="numeric"):
+        compute_layout(graph, pos=positions)
+
+
+def test_compute_layout_rejects_boolean_coordinates(graph):
+    positions = {
+        "A": (0.0, 0.0),
+        "B": (True, 1.0),
+        "C": (2.0, 2.0),
+    }
+
+    with pytest.raises(TypeError, match="numeric"):
+        compute_layout(graph, pos=positions)
+
+
+def test_highlight_path_with_cycle(graph):
+    fig, ax, pos = draw_graph(
+        graph,
+        highlight_path=["A", "B", "A"],
+        show=False,
+    )
+
+    assert fig is not None
+    assert set(pos) == {"A", "B", "C"}
+
+    plt.close(fig)
+
+
+def test_highlight_path_accepts_generator(graph):
+    path = (node for node in ["A", "B", "C"])
+
+    fig, ax, pos = draw_graph(
+        graph,
+        highlight_path=path,
+        show=False,
+    )
+
+    assert fig is not None
+    assert set(pos) == {"A", "B", "C"}
+
+    plt.close(fig)
+
+
+@pytest.mark.parametrize(
+    "node_color",
+    [
+        [0.1, "invalid", 0.9],
+        [0.1, True, 0.9],
+    ],
+)
+def test_draw_graph_node_colorbar_rejects_non_numeric_values(
+    node_color,
+):
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+    graph.add_edge("B", "C")
+
+    with pytest.raises(ValueError, match="numeric"):
+        draw_graph(
+            graph,
+            node_color=node_color,
+            node_colorbar=True,
+            show=False,
+        )
+
+
+def test_draw_graph_node_colorbar_rejects_non_finite_values():
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+    graph.add_edge("B", "C")
+
+    with pytest.raises(ValueError, match="finite"):
+        draw_graph(
+            graph,
+            node_color=[0.1, float("nan"), 0.9],
+            node_colorbar=True,
+            show=False,
+        )
+
+
+def test_draw_graph_node_colorbar_rejects_wrong_number_of_values():
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+    graph.add_edge("B", "C")
+
+    with pytest.raises(ValueError, match="match"):
+        draw_graph(
+            graph,
+            node_color=[0.1, 0.5],
+            node_colorbar=True,
+            show=False,
+        )
+
+
+def test_draw_graph_node_colorbar_with_constant_values():
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+    graph.add_edge("B", "C")
+
+    fig, ax, positions = draw_graph(
+        graph,
+        node_color=[0.5, 0.5, 0.5],
+        node_colorbar=True,
+        show=False,
+    )
+
+    assert len(fig.axes) == 2
+    assert set(positions) == {"A", "B", "C"}
+
+    plt.close(fig)
+
+
+def test_draw_graph_node_colorbar_uses_consistent_normalization():
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+    graph.add_edge("B", "C")
+
+    fig, ax, positions = draw_graph(
+        graph,
+        node_color=[0.0, 0.5, 1.0],
+        node_colorbar=True,
+        show=False,
+    )
+    fig.canvas.draw()
+
+    node_collection = ax.collections[0]
+    actual_colours = node_collection.get_facecolors()
+
+    expected_cmap = plt.get_cmap("viridis")
+    expected_colours = expected_cmap(
+        [0.0, 0.5, 1.0],
+        bytes=False,
+    )
+
+    assert actual_colours.shape == (3, 4)
+    assert expected_colours.shape == (3, 4)
+    assert actual_colours == pytest.approx(expected_colours)
+
+    plt.close(fig)
+
+
+def test_draw_graph_empty_graph_with_node_colorbar():
+    graph = GraphToolkit()
+
+    fig, ax, positions = draw_graph(
+        graph,
+        node_color=[],
+        node_colorbar=True,
+        show=False,
+    )
+
+    assert positions == {}
+    assert len(fig.axes) == 1
+    assert ax.get_title() == "Graph"
+
+    plt.close(fig)
+
+
+def test_draw_centrality_comparison_with_constant_values():
+    from graph_analysis.visualization import (
+        draw_centrality_comparison,
+    )
+
+    graph = GraphToolkit()
+    graph.add_node("A")
+    graph.add_node("B")
+
+    fig, axes, positions = draw_centrality_comparison(
+        graph,
+        show=False,
+    )
+
+    assert len(axes) == 3
+    assert len(fig.axes) == 6
+    assert set(positions) == {"A", "B"}
+
+    for ax in axes:
+        ax.figure.canvas.draw()
+        node_collection = ax.collections[0]
+        colours = node_collection.get_facecolors()
+
+        assert colours.shape == (2, 4)
+        assert colours[0] == pytest.approx(colours[1])
+
+    plt.close(fig)
+
+
+def test_draw_community_centrality_legend_matches_node_colours():
+    from graph_analysis.visualization import draw_community_centrality
+
+    graph = GraphToolkit()
+    graph.add_edge("A", "B")
+    graph.add_edge("C", "D")
+
+    communities = [
+        {"A", "B"},
+        {"C", "D"},
+    ]
+
+    centrality_values = {
+        "A": 0.1,
+        "B": 0.2,
+        "C": 0.8,
+        "D": 1.0,
+    }
+
+    fig, ax, positions = draw_community_centrality(
+        graph,
+        communities,
+        centrality_values,
+        show=False,
+    )
+
+    fig.canvas.draw()
+
+    node_colours = ax.collections[0].get_facecolors()
+    legend_colours = [
+        handle.get_facecolor()
+        for handle in ax.get_legend().legend_handles
+    ]
+
+    assert len(legend_colours) == 2
+    assert node_colours.shape == (4, 4)
+
+    assert node_colours[0] == pytest.approx(legend_colours[0])
+    assert node_colours[2] == pytest.approx(legend_colours[1])
+
+    assert set(positions) == {"A", "B", "C", "D"}
+
+    plt.close(fig)
